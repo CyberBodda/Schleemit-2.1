@@ -1,0 +1,45 @@
+// Generates the typed client our server code will import
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// The connection URL lives in prisma.config.ts, which reads it from .env
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  posts Post[]
+
+  @@map("users")
+}
+
+model Community {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  posts Post[]
+
+  @@map("communities")
+}
+
+model Post {
+  id        String   @id @default(uuid())
+  title     String
+  body      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  authorId String @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id])
+
+  communityId String    @map("community_id")
+  community   Community @relation(fields: [communityId], references: [id])
+
+  @@map("posts")
+}
