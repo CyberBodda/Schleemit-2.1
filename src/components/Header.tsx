@@ -13,7 +13,7 @@ export function Header({
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-3">
+      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 md:px-6">
         {/* Brand */}
         <button
           type="button"
@@ -27,7 +27,7 @@ export function Header({
         </button>
 
         {/* Search bar */}
-        <div className="relative flex-1 max-w-md">
+        <div className="relative order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
           <input
             type="search"
             value={searchQuery}

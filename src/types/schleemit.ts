@@ -20,3 +20,5 @@ export interface Post {
 }
 
 export type SortOption = 'hot' | 'new' | 'top'
+
+export type Vote = 'up' | 'down'

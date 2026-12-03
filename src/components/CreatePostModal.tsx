@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 interface CreatePostModalProps {
   isOpen: boolean
@@ -15,17 +15,18 @@ export function CreatePostModal({
   onClose,
   onSubmit,
 }: CreatePostModalProps) {
-  const [subreddit, setSubreddit] = useState(defaultSubreddit ?? subreddits[0] ?? 'reactjs')
+  // null means the user hasn't picked a community, so we use the default
+  const [chosenSubreddit, setChosenSubreddit] = useState<string | null>(null)
+  const subreddit = chosenSubreddit ?? defaultSubreddit ?? subreddits[0] ?? 'reactjs'
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
 
-  useEffect(() => {
-    if (isOpen) {
-      setSubreddit(defaultSubreddit ?? subreddits[0] ?? 'reactjs')
-    }
-  }, [isOpen, defaultSubreddit, subreddits])
-
   if (!isOpen) return null
+
+  const handleClose = () => {
+    setChosenSubreddit(null)
+    onClose()
+  }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -38,12 +39,12 @@ export function CreatePostModal({
     })
     setTitle('')
     setBody('')
-    onClose()
+    handleClose()
   }
 
   return (
     <div
-      onClick={onClose}
+      onClick={handleClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
       <div
@@ -54,7 +55,7 @@ export function CreatePostModal({
           <h2 className="text-lg font-bold text-neutral-900">Create a Post</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close modal"
             className="rounded-full px-2.5 py-1 text-sm text-neutral-500 hover:bg-neutral-100"
           >
@@ -69,12 +70,12 @@ export function CreatePostModal({
             </label>
             <select
               value={subreddit}
-              onChange={(e) => setSubreddit(e.target.value)}
+              onChange={(e) => setChosenSubreddit(e.target.value)}
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
             >
               {subreddits.map((sub) => (
                 <option key={sub} value={sub}>
-                  r/{sub}
+                  sch/{sub}
                 </option>
               ))}
             </select>
@@ -110,7 +111,7 @@ export function CreatePostModal({
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="rounded-full px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100"
             >
               Cancel

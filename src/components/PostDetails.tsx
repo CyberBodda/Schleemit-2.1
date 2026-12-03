@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import type { Comment, Post } from '../types/schleemit.ts'
-
-
+import type { Comment, Post, Vote } from '../types/schleemit.ts'
+import { scoreWithVote } from '../utils/votes.ts'
 
 interface PostDetailProps {
   post: Post
+  userVote: Vote | null
   comments: Comment[]
   onBack: () => void
   onAddComment: (body: string, parentId?: string) => void
@@ -79,6 +79,7 @@ function CommentItem({
 
 export function PostDetail({
   post,
+  userVote,
   comments,
   onBack,
   onAddComment,
@@ -104,7 +105,7 @@ export function PostDetail({
 
       <article className="rounded-xl border border-neutral-200 bg-white p-6">
         <div className="mb-2 flex items-center gap-1.5 text-xs text-neutral-500">
-          <span className="font-semibold text-neutral-900">r/{post.subreddit}</span>
+          <span className="font-semibold text-neutral-900">sch/{post.subreddit}</span>
           <span>•</span>
           <span>Posted by u/{post.author}</span>
           <span>•</span>
@@ -120,7 +121,8 @@ export function PostDetail({
         )}
 
         <div className="text-xs font-medium text-neutral-500">
-          ▲ {post.score} points • 💬 {post.commentCount} comments
+          ▲ {scoreWithVote(post.score, userVote)} points • 💬 {post.commentCount}{' '}
+          {post.commentCount === 1 ? 'comment' : 'comments'}
         </div>
       </article>
 

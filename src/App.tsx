@@ -5,7 +5,7 @@ import { Header } from './components/Header.tsx'
 import { PostDetail } from './components/PostDetails.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
 import { MOCK_COMMENTS, MOCK_POSTS, SUBREDDITS } from './data/mockData.ts'
-import type { Comment, Post, SortOption } from './types/schleemit.ts'
+import type { Comment, Post, SortOption, Vote } from './types/schleemit.ts'
 import './index.css'
 
 
@@ -34,6 +34,10 @@ function App() {
   const [selectedSubreddit, setSelectedSubreddit] = useState<string | null>(null)
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  // The current user's votes, keyed by post id, e.g. { '1': 'up' }
+  const [votes, setVotes] = useState<Record<string, Vote | null>>({})
+  // Read the clock once, when the app loads, so rendering stays predictable
+  const [loadedAt] = useState(() => Date.now())
 
   const visiblePosts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -50,13 +54,21 @@ function App() {
     return [...filtered].sort((a, b) => {
       if (sortBy === 'new') return b.createdAt - a.createdAt
       if (sortBy === 'top') return b.score - a.score
-      const ageHoursA = Math.max(1, (Date.now() - a.createdAt) / 3_600_000)
-      const ageHoursB = Math.max(1, (Date.now() - b.createdAt) / 3_600_000)
+      const ageHoursA = Math.max(1, (loadedAt - a.createdAt) / 3_600_000)
+      const ageHoursB = Math.max(1, (loadedAt - b.createdAt) / 3_600_000)
       return b.score / ageHoursB - a.score / ageHoursA
     })
-  }, [posts, searchQuery, sortBy, selectedSubreddit])
+  }, [posts, searchQuery, sortBy, selectedSubreddit, loadedAt])
 
   const selectedPost = posts.find((p) => p.id === selectedPostId) ?? null
+
+  const handleVote = (postId: string, direction: Vote) => {
+    setVotes((prev) => ({
+      ...prev,
+      // Clicking the same arrow twice clears the vote
+      [postId]: prev[postId] === direction ? null : direction,
+    }))
+  }
 
   const handleCreatePost = ({
     subreddit,
@@ -121,11 +133,12 @@ function App() {
         onCreateClick={() => setIsCreateModalOpen(true)}
       />
 
-      <main className="mx-auto grid max-w-5xl grid-cols-1 gap-6 p-6 md:grid-cols-[1fr_280px]">
+      <main className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
         <div>
           {selectedPost ? (
             <PostDetail
               post={selectedPost}
+              userVote={votes[selectedPost.id] ?? null}
               comments={commentsByPostId[selectedPost.id] ?? []}
               onBack={() => setSelectedPostId(null)}
               onAddComment={handleAddComment}
@@ -133,6 +146,8 @@ function App() {
           ) : (
             <FeedColumn
               posts={visiblePosts}
+              votes={votes}
+              onVote={handleVote}
               sortBy={sortBy}
               onSortChange={setSortBy}
               onPostClick={(id) => setSelectedPostId(id)}

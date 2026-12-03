@@ -1,9 +1,11 @@
 import { Postcard } from './Postcard.tsx'
-import type { Post, SortOption } from '../types/schleemit.ts'
+import type { Post, SortOption, Vote } from '../types/schleemit.ts'
 
 
 interface FeedColumnProps {
   posts: Post[]
+  votes: Record<string, Vote | null>
+  onVote: (postId: string, direction: Vote) => void
   sortBy: SortOption
   onSortChange: (sort: SortOption) => void
   onPostClick?: (postId: string) => void
@@ -18,6 +20,8 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 export function FeedColumn({
   posts,
+  votes,
+  onVote,
   sortBy,
   onSortChange,
   onPostClick,
@@ -56,7 +60,9 @@ export function FeedColumn({
               subreddit={post.subreddit}
               title={post.title}
               author={post.author}
-              initialScore={post.score}
+              score={post.score}
+              userVote={votes[post.id] ?? null}
+              onVote={(direction) => onVote(post.id, direction)}
               commentCount={post.commentCount}
               timeAgo={post.timeAgo}
               onPostClick={() => onPostClick?.(post.id)}

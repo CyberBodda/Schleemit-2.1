@@ -1,10 +1,14 @@
-import { useState, type MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
+import type { Vote } from '../types/schleemit.ts'
+import { scoreWithVote } from '../utils/votes.ts'
 
 interface PostcardProps {
   subreddit: string
   title: string
   author: string
-  initialScore: number
+  score: number
+  userVote: Vote | null
+  onVote: (direction: Vote) => void
   commentCount: number
   timeAgo: string
   onPostClick?: () => void
@@ -15,16 +19,15 @@ export function Postcard({
   subreddit,
   title,
   author,
-  initialScore,
+  score,
+  userVote,
+  onVote,
   commentCount,
   timeAgo,
   onPostClick,
   onCommentClick,
 }: PostcardProps) {
-  const [userVote, setUserVote] = useState<'up' | 'down' | null>(null)
-
-  const displayScore =
-    initialScore + (userVote === 'up' ? 1 : userVote === 'down' ? -1 : 0)
+  const displayScore = scoreWithVote(score, userVote)
 
   const formatScore = (score: number) => {
     if (score >= 1000) {
@@ -35,12 +38,12 @@ export function Postcard({
 
   const handleUpvote = (e: MouseEvent) => {
     e.stopPropagation()
-    setUserVote((prev) => (prev === 'up' ? null : 'up'))
+    onVote('up')
   }
 
   const handleDownvote = (e: MouseEvent) => {
     e.stopPropagation()
-    setUserVote((prev) => (prev === 'down' ? null : 'down'))
+    onVote('down')
   }
 
   const handleComments = (e: MouseEvent) => {
@@ -54,7 +57,7 @@ export function Postcard({
       className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300 hover:bg-neutral-50"
     >
       {/* Metadata row */}
-      <div className="mb-2 flex items-center gap-1.5 text-xs text-neutral-500">
+      <div className="mb-2 flex flex-wrap items-center gap-x-1.5 text-xs text-neutral-500">
         <span className="font-semibold text-neutral-900">sch/{subreddit}</span>
         <span>•</span>
         <span>Posted by u/{author}</span>
@@ -109,7 +112,7 @@ export function Postcard({
           className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 transition hover:bg-neutral-200"
         >
           <span>💬</span>
-          <span>{commentCount} Comments</span>
+          <span>{commentCount} {commentCount === 1 ? 'Comment' : 'Comments'}</span>
         </button>
       </div>
     </article>

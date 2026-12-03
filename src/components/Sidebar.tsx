@@ -12,17 +12,17 @@ export function Sidebar({
   onCreateClick,
 }: SidebarProps) {
   return (
-    <aside className="space-y-4">
+    <aside className="order-first md:order-none md:space-y-4">
       {/* Subreddit filter list */}
       <div className="rounded-xl border border-neutral-200 bg-white p-4">
         <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-neutral-500">
           Communities
         </h2>
-        <nav className="space-y-1">
+        <nav className="flex gap-2 overflow-x-auto md:block md:space-y-1">
           <button
             type="button"
             onClick={() => onSelectSubreddit(null)}
-            className={`w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+            className={`shrink-0 rounded-lg md:w-full px-3 py-2 text-left text-sm font-medium transition ${
               selectedSubreddit === null
                 ? 'bg-orange-50 text-orange-700'
                 : 'text-neutral-700 hover:bg-neutral-100'
@@ -35,7 +35,7 @@ export function Sidebar({
               key={sub}
               type="button"
               onClick={() => onSelectSubreddit(sub)}
-              className={`w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+              className={`shrink-0 rounded-lg md:w-full px-3 py-2 text-left text-sm font-medium transition ${
                 selectedSubreddit === sub
                   ? 'bg-orange-50 text-orange-700'
                   : 'text-neutral-700 hover:bg-neutral-100'
@@ -47,8 +47,8 @@ export function Sidebar({
         </nav>
       </div>
 
-      {/* Community info card */}
-      <div className="rounded-xl border border-neutral-200 bg-white p-4">
+      {/* Community info card (hidden on phones, where the header has + Create) */}
+      <div className="hidden rounded-xl border border-neutral-200 bg-white p-4 md:block">
         <h2 className="mb-1 text-sm font-bold text-neutral-900">
           {selectedSubreddit ? `sch/${selectedSubreddit}` : 'Home Feed'}
         </h2>
