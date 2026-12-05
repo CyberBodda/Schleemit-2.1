@@ -11,18 +11,60 @@ export const postsRouter = Router()
 const withNames = { author: { select: { username: true } }, community: true } as const
 type PostWithNames = Prisma.PostGetPayload<{ include: typeof withNames }>
 
-// Turn a database row into the shape the frontend's Post type expects
-function toApiPost(post: PostWithNames) {
+type UserVote = 'up' | 'down' | null
+
+// Turn a database row into the shape the frontend's Post type expects.
+// The score and the viewer's own vote are worked out from post_votes by the caller.
+function toApiPost(post: PostWithNames, score: number, userVote: UserVote, commentCount: number) {
   return {
     id: post.id,
     subreddit: post.community.name,
     title: post.title,
     body: post.body ?? undefined,
     author: post.author.username,
-    score: 0, // Milestone 4: count the votes table
-    commentCount: 0, // Milestone 4: count the comments table
+    score,
+    userVote,
+    commentCount,
     createdAt: post.createdAt.getTime(),
   }
+}
+
+// Score = the sum of every vote on the post (+1 and -1). We never store the score
+// itself: a stored counter can drift out of sync, a sum over the votes can't.
+// One grouped query covers the whole list, so it's 2 extra queries, not 1 per post.
+async function withVotes(posts: PostWithNames[], viewerId: string | undefined) {
+  const ids = posts.map((post) => post.id)
+  const sums = await prisma.postVote.groupBy({
+    by: ['postId'],
+    where: { postId: { in: ids } },
+    _sum: { value: true },
+  })
+  const scores = new Map<string, number>(sums.map((row) => [row.postId, row._sum.value ?? 0]))
+
+  // How many comments each post has (replies included): one grouped count
+  const counts = await prisma.comment.groupBy({
+    by: ['postId'],
+    where: { postId: { in: ids } },
+    _count: { _all: true },
+  })
+  const commentCounts = new Map<string, number>(counts.map((row) => [row.postId, row._count._all]))
+
+  // The viewer's own votes, so the arrows can be highlighted. Anonymous: none.
+  const mine = viewerId
+    ? await prisma.postVote.findMany({ where: { userId: viewerId, postId: { in: ids } } })
+    : []
+  const myVotes = new Map<string, number>(mine.map((vote) => [vote.postId, vote.value]))
+
+  return posts.map((post) => {
+    const value = myVotes.get(post.id)
+    const userVote = value === 1 ? 'up' : value === -1 ? 'down' : null
+    return toApiPost(post, scores.get(post.id) ?? 0, userVote, commentCounts.get(post.id) ?? 0)
+  })
+}
+
+async function withVote(post: PostWithNames, viewerId: string | undefined) {
+  const [result] = await withVotes([post], viewerId)
+  return result!
 }
 
 // The rules for each field, shared by creating and editing
@@ -43,12 +85,12 @@ const updatePostSchema = z.object({
 })
 
 // GET /posts: every post, newest first
-postsRouter.get('/', async (_req, res) => {
+postsRouter.get('/', async (req, res) => {
   const posts = await prisma.post.findMany({
     orderBy: { createdAt: 'desc' },
     include: withNames,
   })
-  res.json(posts.map(toApiPost))
+  res.json(await withVotes(posts, req.user?.id))
 })
 
 // GET /posts/:id: one post. The :id part of the address arrives in req.params.
@@ -61,7 +103,7 @@ postsRouter.get('/:id', async (req, res) => {
     res.status(404).json({ error: 'Post not found' })
     return
   }
-  res.json(toApiPost(post))
+  res.json(await withVote(post, req.user?.id))
 })
 
 // POST /posts: create a post. requireAuth answers 401 before our code runs if
@@ -87,10 +129,12 @@ postsRouter.post('/', requireAuth, async (req, res) => {
       community: { connect: { id: community.id } },
       // The author is whoever is logged in. The browser can't choose it.
       author: { connect: { id: req.user!.id } },
+      // Like Reddit, your own post starts with your upvote
+      votes: { create: { value: 1, user: { connect: { id: req.user!.id } } } },
     },
     include: withNames,
   })
-  res.status(201).json(toApiPost(post))
+  res.status(201).json(await withVote(post, req.user!.id))
 })
 
 // Look up a post and make sure it belongs to the logged-in user. If it doesn't
@@ -132,7 +176,7 @@ postsRouter.patch<{ id: string }>('/:id', requireAuth, async (req, res) => {
     data,
     include: withNames,
   })
-  res.json(toApiPost(updated))
+  res.json(await withVote(updated, req.user!.id))
 })
 
 // DELETE /posts/:id: delete your own post
@@ -142,4 +186,44 @@ postsRouter.delete<{ id: string }>('/:id', requireAuth, async (req, res) => {
 
   await prisma.post.delete({ where: { id: post.id } })
   res.status(204).end()
+})
+
+// What the browser sends to vote. null means "take my vote back".
+const voteSchema = z.object({ vote: z.enum(['up', 'down']).nullable() })
+
+// PUT /posts/:id/vote: set my vote on a post.
+// PUT, not POST, because it SETS a state instead of "adding one more vote": sending
+// the same request twice leaves the same result. That makes retries and double
+// clicks harmless. The toggle logic (click up twice = remove) lives in the browser.
+postsRouter.put<{ id: string }>('/:id/vote', requireAuth, async (req, res) => {
+  const result = voteSchema.safeParse(req.body)
+  if (!result.success) {
+    res.status(400).json({ error: 'vote must be "up", "down" or null' })
+    return
+  }
+  const { vote } = result.data
+  const postId = req.params.id
+  const userId = req.user!.id
+
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } })
+  if (!post) {
+    res.status(404).json({ error: 'Post not found' })
+    return
+  }
+
+  if (vote === null) {
+    await prisma.postVote.deleteMany({ where: { userId, postId } })
+  } else {
+    const value = vote === 'up' ? 1 : -1
+    // upsert = insert, or if (user, post) already exists, update. The composite
+    // primary key makes "already exists" a database fact, not a guess.
+    await prisma.postVote.upsert({
+      where: { userId_postId: { userId, postId } },
+      create: { userId, postId, value },
+      update: { value },
+    })
+  }
+
+  const total = await prisma.postVote.aggregate({ where: { postId }, _sum: { value: true } })
+  res.json({ score: total._sum.value ?? 0, userVote: vote })
 })

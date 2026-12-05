@@ -15,13 +15,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login: async (credentials) => {
       // The server set the cookie. We put the user in the cache so the screen updates.
       queryClient.setQueryData(['me'], await login(credentials))
+      // Votes are per viewer: re-ask the server so the arrows show MY votes
+      void queryClient.invalidateQueries({ queryKey: ['posts'] })
     },
     signup: async (credentials) => {
       queryClient.setQueryData(['me'], await signup(credentials))
+      void queryClient.invalidateQueries({ queryKey: ['posts'] })
     },
     logout: async () => {
       await logout()
       queryClient.setQueryData(['me'], null)
+      void queryClient.invalidateQueries({ queryKey: ['posts'] })
     },
   }
 

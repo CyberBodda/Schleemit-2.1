@@ -1,10 +1,18 @@
+// One comment exactly as the server sends it: a FLAT list, where parentId says
+// which comment this one replies to (null = top level)
 export interface Comment {
   id: string
+  parentId: string | null
   author: string
   body: string
-  timeAgo: string
+  createdAt: number
   score: number
-  replies?: Comment[]
+  userVote: Vote | null
+}
+
+// A comment once the flat list has been stitched into a tree
+export interface CommentNode extends Comment {
+  replies: CommentNode[]
 }
 
 export interface Post {
@@ -14,6 +22,8 @@ export interface Post {
   body?: string
   author: string
   score: number
+  // How the logged-in viewer voted on this post (null: no vote, or not logged in)
+  userVote: Vote | null
   commentCount: number
   createdAt: number
 }

@@ -17,8 +17,11 @@ model User {
   passwordHash String?  @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")
 
-  posts    Post[]
-  sessions Session[]
+  posts        Post[]
+  sessions     Session[]
+  postVotes    PostVote[]
+  comments     Comment[]
+  commentVotes CommentVote[]
 
   @@map("users")
 }
@@ -45,6 +48,9 @@ model Post {
   communityId String    @map("community_id")
   community   Community @relation(fields: [communityId], references: [id])
 
+  votes    PostVote[]
+  comments Comment[]
+
   @@map("posts")
 }
 
@@ -60,4 +66,61 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// One row per (user, post). The composite primary key IS the "one vote per user per
+// post" rule: the database refuses a second row, so no race can double-vote.
+// value is +1 (upvote) or -1 (downvote); no row means no vote.
+model PostVote {
+  userId    String   @map("user_id")
+  postId    String   @map("post_id")
+  value     Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("post_votes")
+}
+
+// A comment, or a reply to one. parentId points at another row of THIS table:
+// null = a top-level comment, otherwise a reply. That one column is all a tree
+// needs. Deleting a comment deletes its replies too (onDelete: Cascade).
+model Comment {
+  id        String   @id @default(uuid())
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  authorId String @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  postId String @map("post_id")
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  parentId String?   @map("parent_id")
+  parent   Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Comment[] @relation("Replies")
+
+  votes CommentVote[]
+
+  @@index([postId])
+  @@index([parentId])
+  @@map("comments")
+}
+
+// Same idea as PostVote: one row per (user, comment), +1 or -1
+model CommentVote {
+  userId    String   @map("user_id")
+  commentId String   @map("comment_id")
+  value     Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commentId])
+  @@index([commentId])
+  @@map("comment_votes")
 }

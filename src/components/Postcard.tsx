@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
 import type { Vote } from '../types/schleemit.ts'
-import { scoreWithVote } from '../utils/votes.ts'
+import { VoteButtons } from './VoteButtons.tsx'
 
 interface PostcardProps {
   subreddit: string
@@ -30,25 +30,6 @@ export function Postcard({
   onPostClick,
   onCommentClick,
 }: PostcardProps) {
-  const displayScore = scoreWithVote(score, userVote)
-
-  const formatScore = (score: number) => {
-    if (score >= 1000) {
-      return `${(score / 1000).toFixed(1).replace(/\.0$/, '')}k`
-    }
-    return score.toString()
-  }
-
-  const handleUpvote = (e: MouseEvent) => {
-    e.stopPropagation()
-    onVote('up')
-  }
-
-  const handleDownvote = (e: MouseEvent) => {
-    e.stopPropagation()
-    onVote('down')
-  }
-
   const handleComments = (e: MouseEvent) => {
     e.stopPropagation()
     onCommentClick?.()
@@ -83,39 +64,7 @@ export function Postcard({
 
       {/* Action bar */}
       <div className="flex items-center gap-2 text-xs font-medium text-neutral-600">
-        <div className="flex items-center rounded-full bg-neutral-100">
-          <button
-            type="button"
-            onClick={handleUpvote}
-            aria-label="Upvote"
-            className={`rounded-l-full px-2.5 py-1.5 transition hover:bg-neutral-200 ${
-              userVote === 'up' ? 'text-orange-600' : ''
-            }`}
-          >
-            ▲
-          </button>
-          <span
-            className={`px-1 tabular-nums ${
-              userVote === 'up'
-                ? 'text-orange-600'
-                : userVote === 'down'
-                  ? 'text-blue-600'
-                  : 'text-neutral-800'
-            }`}
-          >
-            {formatScore(displayScore)}
-          </span>
-          <button
-            type="button"
-            onClick={handleDownvote}
-            aria-label="Downvote"
-            className={`rounded-r-full px-2.5 py-1.5 transition hover:bg-neutral-200 ${
-              userVote === 'down' ? 'text-blue-600' : ''
-            }`}
-          >
-            ▼
-          </button>
-        </div>
+        <VoteButtons score={score} userVote={userVote} onVote={onVote} />
 
         <button
           type="button"

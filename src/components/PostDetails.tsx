@@ -1,96 +1,38 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import type { Comment, Post, Vote } from '../types/schleemit.ts'
+import type { CommentNode, Post, Vote } from '../types/schleemit.ts'
 import { formatTimeAgo } from '../utils/time.ts'
-import { scoreWithVote } from '../utils/votes.ts'
+import { CommentThread } from './CommentThread.tsx'
+import { VoteButtons } from './VoteButtons.tsx'
 
 interface PostDetailProps {
   post: Post
   now: number
-  userVote: Vote | null
+  onVote: (direction: Vote) => void
   isOwner: boolean
   onDelete: () => Promise<void>
-  comments: Comment[]
-  onAddComment: (body: string, parentId?: string) => void
-}
-
-function CommentItem({
-  comment,
-  onReply,
-}: {
-  comment: Comment
-  onReply: (body: string, parentId: string) => void
-}) {
-  const [isReplying, setIsReplying] = useState(false)
-  const [replyText, setReplyText] = useState('')
-
-  const handleReplySubmit = (e: FormEvent) => {
-    e.preventDefault()
-    if (!replyText.trim()) return
-    onReply(replyText.trim(), comment.id)
-    setReplyText('')
-    setIsReplying(false)
-  }
-
-  return (
-    <div className="border-l-2 border-neutral-200 pl-4">
-      <div className="mb-1 flex items-center gap-1.5 text-xs text-neutral-500">
-        <span className="font-semibold text-neutral-800">u/{comment.author}</span>
-        <span>•</span>
-        <span>{comment.timeAgo}</span>
-        <span>•</span>
-        <span>{comment.score} pts</span>
-      </div>
-
-      <p className="mb-2 text-sm text-neutral-800">{comment.body}</p>
-
-      <button
-        type="button"
-        onClick={() => setIsReplying((prev) => !prev)}
-        className="mb-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800"
-      >
-        {isReplying ? 'Cancel' : 'Reply'}
-      </button>
-
-      {isReplying && (
-        <form onSubmit={handleReplySubmit} className="mb-3 space-y-2">
-          <textarea
-            rows={2}
-            value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
-            placeholder="Write a reply..."
-            className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="rounded-full bg-orange-600 px-3.5 py-1 text-xs font-semibold text-white hover:bg-orange-700"
-          >
-            Reply
-          </button>
-        </form>
-      )}
-
-      {comment.replies && comment.replies.length > 0 && (
-        <div className="mt-3 space-y-3">
-          {comment.replies.map((reply) => (
-            <CommentItem key={reply.id} comment={reply} onReply={onReply} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
+  isLoggedIn: boolean
+  comments: CommentNode[]
+  commentsState: 'loading' | 'error' | 'ready'
+  onAddComment: (body: string, parentId?: string) => Promise<void>
+  onVoteComment: (comment: CommentNode, direction: Vote) => void
 }
 
 export function PostDetail({
   post,
   now,
-  userVote,
+  onVote,
   isOwner,
   onDelete,
+  isLoggedIn,
   comments,
+  commentsState,
   onAddComment,
+  onVoteComment,
 }: PostDetailProps) {
   const [newComment, setNewComment] = useState('')
+  const [isCommenting, setIsCommenting] = useState(false)
+  const [commentError, setCommentError] = useState<string | null>(null)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -106,11 +48,19 @@ export function PostDetail({
     }
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!newComment.trim()) return
-    onAddComment(newComment.trim())
-    setNewComment('')
+    setIsCommenting(true)
+    setCommentError(null)
+    try {
+      await onAddComment(newComment.trim())
+      setNewComment('')
+    } catch (err) {
+      setCommentError(err instanceof Error ? err.message : 'Something went wrong')
+    } finally {
+      setIsCommenting(false)
+    }
   }
 
   return (
@@ -139,9 +89,11 @@ export function PostDetail({
           </p>
         )}
 
-        <div className="text-xs font-medium text-neutral-500">
-          ▲ {scoreWithVote(post.score, userVote)} points • 💬 {post.commentCount}{' '}
-          {post.commentCount === 1 ? 'comment' : 'comments'}
+        <div className="flex items-center gap-3 text-xs font-medium text-neutral-600">
+          <VoteButtons score={post.score} userVote={post.userVote} onVote={onVote} />
+          <span>
+            💬 {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+          </span>
         </div>
 
         {isOwner && (
@@ -196,39 +148,52 @@ export function PostDetail({
 
       {/* Add top-level comment */}
       <div className="rounded-xl border border-neutral-200 bg-white p-6">
-        <form onSubmit={handleSubmit} className="mb-6 space-y-2">
-          <textarea
-            rows={3}
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            placeholder="What are your thoughts?"
-            className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
-          />
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              className="rounded-full bg-orange-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-700"
-            >
-              Comment
-            </button>
-          </div>
-        </form>
+        {isLoggedIn ? (
+          <form onSubmit={handleSubmit} className="mb-6 space-y-2">
+            <textarea
+              rows={3}
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              placeholder="What are your thoughts?"
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
+            />
+            {commentError && (
+              <p role="alert" className="text-xs text-red-600">
+                {commentError}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={isCommenting}
+                className="rounded-full bg-orange-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
+              >
+                {isCommenting ? 'Posting…' : 'Comment'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="mb-6 text-sm text-neutral-600">
+            <Link to="/login" state={{ from: `/posts/${post.id}` }} className="font-semibold text-orange-700 hover:underline">
+              Log in
+            </Link>{' '}
+            to join the discussion.
+          </p>
+        )}
 
         {/* Comments thread */}
-        {comments.length === 0 ? (
+        {commentsState === 'loading' ? (
+          <p className="text-center text-sm text-neutral-500">Loading comments…</p>
+        ) : commentsState === 'error' ? (
+          <p role="alert" className="text-center text-sm text-red-600">
+            Could not load the comments.
+          </p>
+        ) : comments.length === 0 ? (
           <p className="text-center text-sm text-neutral-500">
             No comments yet. Be the first to share your thoughts!
           </p>
         ) : (
-          <div className="space-y-4">
-            {comments.map((comment) => (
-              <CommentItem
-                key={comment.id}
-                comment={comment}
-                onReply={(body, parentId) => onAddComment(body, parentId)}
-              />
-            ))}
-          </div>
+          <CommentThread comments={comments} now={now} onReply={onAddComment} onVote={onVoteComment} />
         )}
       </div>
     </section>

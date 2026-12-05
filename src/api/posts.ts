@@ -1,4 +1,4 @@
-import type { Post } from '../types/schleemit.ts'
+import type { Post, Vote } from '../types/schleemit.ts'
 import { postJson, sendJson } from './http.ts'
 
 export interface NewPost {
@@ -40,4 +40,12 @@ export function updatePost(id: string, edit: PostEdit): Promise<Post> {
 
 export function deletePost(id: string): Promise<void> {
   return sendJson<void>('DELETE', `/api/posts/${encodeURIComponent(id)}`)
+}
+
+// Set my vote on a post. The server answers with the real score.
+export function votePost(
+  id: string,
+  vote: Vote | null,
+): Promise<{ score: number; userVote: Vote | null }> {
+  return sendJson('PUT', `/api/posts/${encodeURIComponent(id)}/vote`, { vote })
 }

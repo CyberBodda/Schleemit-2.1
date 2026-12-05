@@ -9,8 +9,7 @@ interface FeedColumnProps {
   isLoading: boolean
   errorMessage: string | null
   onRetry: () => void
-  votes: Record<string, Vote | null>
-  onVote: (postId: string, direction: Vote) => void
+  onVote: (post: Post, direction: Vote) => void
   sortBy: SortOption
   onSortChange: (sort: SortOption) => void
   onPostClick?: (postId: string) => void
@@ -29,7 +28,6 @@ export function FeedColumn({
   isLoading,
   errorMessage,
   onRetry,
-  votes,
   onVote,
   sortBy,
   onSortChange,
@@ -81,8 +79,8 @@ export function FeedColumn({
               title={post.title}
               author={post.author}
               score={post.score}
-              userVote={votes[post.id] ?? null}
-              onVote={(direction) => onVote(post.id, direction)}
+              userVote={post.userVote}
+              onVote={(direction) => onVote(post, direction)}
               postPath={`/posts/${post.id}`}
               commentCount={post.commentCount}
               timeAgo={formatTimeAgo(post.createdAt, now)}

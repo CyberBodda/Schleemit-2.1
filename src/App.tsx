@@ -11,27 +11,11 @@ import { Header } from './components/Header.tsx'
 import { PostPage } from './components/PostPage.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
-import { MOCK_COMMENTS, SUBREDDITS } from './data/mockData.ts'
+import { SUBREDDITS } from './data/mockData.ts'
 import { useNow } from './hooks/useNow.ts'
-import type { Comment, SortOption, Vote } from './types/schleemit.ts'
-import { countComments } from './utils/comments.ts'
+import { usePostVoting } from './hooks/usePostVoting.ts'
+import type { SortOption } from './types/schleemit.ts'
 import './index.css'
-
-function addReplyRecursive(
-  comments: Comment[],
-  parentId: string,
-  newComment: Comment,
-): Comment[] {
-  return comments.map((c) => {
-    if (c.id === parentId) {
-      return { ...c, replies: [...(c.replies ?? []), newComment] }
-    }
-    if (c.replies) {
-      return { ...c, replies: addReplyRecursive(c.replies, parentId, newComment) }
-    }
-    return c
-  })
-}
 
 // Shown for any address we have no page for
 function NotFound() {
@@ -63,26 +47,15 @@ function App() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['posts'] }),
   })
 
-  const [commentsByPostId, setCommentsByPostId] =
-    useState<Record<string, Comment[]>>(MOCK_COMMENTS)
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('hot')
   const [selectedSubreddit, setSelectedSubreddit] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  // The current user's votes, keyed by post id, e.g. { 'seed-post-1': 'up' }
-  const [votes, setVotes] = useState<Record<string, Vote | null>>({})
+  const toggleVote = usePostVoting()
   // The current time, refreshed every minute
   const now = useNow()
 
-  // The posts from the server, plus the comment counts we work out locally
-  const posts = useMemo(
-    () =>
-      (postsQuery.data ?? []).map((p) => ({
-        ...p,
-        commentCount: countComments(commentsByPostId[p.id] ?? []),
-      })),
-    [postsQuery.data, commentsByPostId],
-  )
+  const posts = useMemo(() => postsQuery.data ?? [], [postsQuery.data])
 
   const visiblePosts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -105,37 +78,11 @@ function App() {
     })
   }, [posts, searchQuery, sortBy, selectedSubreddit, now])
 
-  const handleVote = (postId: string, direction: Vote) => {
-    setVotes((prev) => ({
-      ...prev,
-      // Clicking the same arrow twice clears the vote
-      [postId]: prev[postId] === direction ? null : direction,
-    }))
-  }
-
   // Returns a promise so the modal can wait for the server, and show an error
   // if the server says no
   const handleCreatePost = async (post: NewPost) => {
     await createPostMutation.mutateAsync(post)
     navigate('/')
-  }
-
-  const handleAddComment = (postId: string, body: string, parentId?: string) => {
-    const newComment: Comment = {
-      id: crypto.randomUUID(),
-      author: user?.username ?? 'you',
-      body,
-      timeAgo: 'Just now',
-      score: 1,
-    }
-
-    setCommentsByPostId((prev) => {
-      const existing = prev[postId] ?? []
-      const updated = parentId
-        ? addReplyRecursive(existing, parentId, newComment)
-        : [newComment, ...existing]
-      return { ...prev, [postId]: updated }
-    })
   }
 
   // Posting needs an account. Anyone else is sent to log in and then brought back.
@@ -180,8 +127,7 @@ function App() {
                       : null
                   }
                   onRetry={() => void postsQuery.refetch()}
-                  votes={votes}
-                  onVote={handleVote}
+                  onVote={toggleVote}
                   sortBy={sortBy}
                   onSortChange={setSortBy}
                   onPostClick={(id) => navigate(`/posts/${id}`)}
@@ -194,9 +140,6 @@ function App() {
               element={
                 <PostPage
                   now={now}
-                  votes={votes}
-                  commentsByPostId={commentsByPostId}
-                  onAddComment={handleAddComment}
                 />
               }
             />

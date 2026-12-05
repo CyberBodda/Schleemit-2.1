@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser'
 import express from 'express'
 import { loadUser } from './auth/session.ts'
 import { authRouter } from './routes/auth.ts'
+import { commentsRouter } from './routes/comments.ts'
 import { postsRouter } from './routes/posts.ts'
 
 const app = express()
@@ -14,6 +15,7 @@ app.use(loadUser) // if the cookie is a live session, set req.user
 
 app.use('/api/auth', authRouter)
 app.use('/api/posts', postsRouter)
+app.use('/api', commentsRouter)
 
 app.listen(port, (error) => {
   // Express also calls this if it couldn't start, e.g. the port is taken

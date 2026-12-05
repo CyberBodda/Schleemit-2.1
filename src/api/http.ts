@@ -1,4 +1,4 @@
-type Method = 'POST' | 'PATCH' | 'DELETE'
+type Method = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 // Send JSON to the server. If it says no, throw an Error carrying its message,
 // e.g. "You can only edit your own posts", so the screen can show it as it is.
