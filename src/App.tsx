@@ -4,10 +4,12 @@ import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { createPost, fetchPosts, type NewPost } from './api/posts.ts'
 import { useAuth } from './auth/auth-context.ts'
 import { AuthPage } from './components/AuthPage.tsx'
+import { EditPostPage } from './components/EditPostPage.tsx'
 import { CreatePostModal } from './components/CreatePostModal.tsx'
 import { FeedColumn } from './components/FeedColumn.tsx'
 import { Header } from './components/Header.tsx'
 import { PostPage } from './components/PostPage.tsx'
+import { RequireAuth } from './components/RequireAuth.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
 import { MOCK_COMMENTS, SUBREDDITS } from './data/mockData.ts'
 import { useNow } from './hooks/useNow.ts'
@@ -198,6 +200,10 @@ function App() {
                 />
               }
             />
+            {/* Pages inside RequireAuth are for logged-in users only */}
+            <Route element={<RequireAuth />}>
+              <Route path="/posts/:postId/edit" element={<EditPostPage />} />
+            </Route>
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
             <Route path="*" element={<NotFound />} />

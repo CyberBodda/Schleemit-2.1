@@ -1,10 +1,13 @@
-// Send JSON with POST. If the server says no, throw an Error carrying its message,
-// e.g. "Wrong username or password", so the screen can show it as it is.
-export async function postJson<T>(url: string, body?: unknown): Promise<T> {
+type Method = 'POST' | 'PATCH' | 'DELETE'
+
+// Send JSON to the server. If it says no, throw an Error carrying its message,
+// e.g. "You can only edit your own posts", so the screen can show it as it is.
+export async function sendJson<T>(method: Method, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    method,
+    // Only say "this is JSON" when we are actually sending some
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!res.ok) {
     const data: { error?: string } | null = await res.json().catch(() => null)
@@ -12,4 +15,8 @@ export async function postJson<T>(url: string, body?: unknown): Promise<T> {
   }
   // 204 means "done, nothing to send back", so there is no body to read
   return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+export function postJson<T>(url: string, body?: unknown): Promise<T> {
+  return sendJson<T>('POST', url, body)
 }

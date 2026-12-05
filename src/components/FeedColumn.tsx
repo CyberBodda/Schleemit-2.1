@@ -1,6 +1,7 @@
 import { Postcard } from './Postcard.tsx'
 import type { Post, SortOption, Vote } from '../types/schleemit.ts'
 import { formatTimeAgo } from '../utils/time.ts'
+import { messageCard } from './styles.ts'
 
 interface FeedColumnProps {
   posts: Post[]
@@ -21,9 +22,6 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'new', label: '✨ New' },
   { value: 'top', label: '🏆 Top' },
 ]
-
-const messageCard =
-  'rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500'
 
 export function FeedColumn({
   posts,

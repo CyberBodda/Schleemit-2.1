@@ -8,6 +8,8 @@ interface PostDetailProps {
   post: Post
   now: number
   userVote: Vote | null
+  isOwner: boolean
+  onDelete: () => Promise<void>
   comments: Comment[]
   onAddComment: (body: string, parentId?: string) => void
 }
@@ -83,10 +85,26 @@ export function PostDetail({
   post,
   now,
   userVote,
+  isOwner,
+  onDelete,
   comments,
   onAddComment,
 }: PostDetailProps) {
   const [newComment, setNewComment] = useState('')
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const handleDelete = async () => {
+    setIsDeleting(true)
+    setDeleteError(null)
+    try {
+      await onDelete() // on success the page navigates away, so there is nothing to reset
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Something went wrong')
+      setIsDeleting(false)
+    }
+  }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -125,6 +143,55 @@ export function PostDetail({
           ▲ {scoreWithVote(post.score, userVote)} points • 💬 {post.commentCount}{' '}
           {post.commentCount === 1 ? 'comment' : 'comments'}
         </div>
+
+        {isOwner && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
+            {isConfirmingDelete ? (
+              <>
+                <span className="text-xs font-medium text-neutral-700">
+                  Delete this post for good?
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                  className="rounded-full bg-red-600 px-3.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {isDeleting ? 'Deleting…' : 'Yes, delete'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingDelete(false)}
+                  disabled={isDeleting}
+                  className="rounded-full px-3 py-1 text-xs font-semibold text-neutral-600 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to={`/posts/${post.id}/edit`}
+                  className="rounded-full px-3 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-100"
+                >
+                  Edit
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingDelete(true)}
+                  className="rounded-full px-3 py-1 text-xs font-semibold text-red-600 ring-1 ring-neutral-200 hover:bg-red-50"
+                >
+                  Delete
+                </button>
+              </>
+            )}
+            {deleteError && (
+              <p role="alert" className="w-full text-xs text-red-600">
+                {deleteError}
+              </p>
+            )}
+          </div>
+        )}
       </article>
 
       {/* Add top-level comment */}

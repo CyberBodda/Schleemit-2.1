@@ -1,5 +1,5 @@
 import type { Post } from '../types/schleemit.ts'
-import { postJson } from './http.ts'
+import { postJson, sendJson } from './http.ts'
 
 export interface NewPost {
   subreddit: string
@@ -27,4 +27,17 @@ export async function fetchPost(id: string): Promise<Post> {
   if (res.status === 404) throw new NotFoundError('That post does not exist')
   if (!res.ok) throw new Error(`Could not load the post (error ${res.status})`)
   return res.json()
+}
+
+export interface PostEdit {
+  title: string
+  body: string
+}
+
+export function updatePost(id: string, edit: PostEdit): Promise<Post> {
+  return sendJson<Post>('PATCH', `/api/posts/${encodeURIComponent(id)}`, edit)
+}
+
+export function deletePost(id: string): Promise<void> {
+  return sendJson<void>('DELETE', `/api/posts/${encodeURIComponent(id)}`)
 }

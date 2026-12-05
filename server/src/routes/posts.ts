@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type Response } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../auth/session.ts'
 import { prisma } from '../db.ts'
@@ -25,11 +25,21 @@ function toApiPost(post: PostWithNames) {
   }
 }
 
+// The rules for each field, shared by creating and editing
+const titleSchema = z.string().trim().min(1, 'Title is required').max(300, 'Title is too long')
+const bodySchema = z.string().trim().max(10_000, 'Body is too long')
+
 // What the browser must send to create a post
 const createPostSchema = z.object({
   subreddit: z.string().trim().min(1, 'Choose a community'),
-  title: z.string().trim().min(1, 'Title is required').max(300, 'Title is too long'),
-  body: z.string().trim().max(10_000, 'Body is too long').optional(),
+  title: titleSchema,
+  body: bodySchema.optional(),
+})
+
+// What it may send to edit one. The community can't be changed afterwards.
+const updatePostSchema = z.object({
+  title: titleSchema,
+  body: bodySchema.optional(),
 })
 
 // GET /posts: every post, newest first
@@ -81,4 +91,55 @@ postsRouter.post('/', requireAuth, async (req, res) => {
     include: withNames,
   })
   res.status(201).json(toApiPost(post))
+})
+
+// Look up a post and make sure it belongs to the logged-in user. If it doesn't
+// exist or isn't theirs, this sends the error itself and returns null.
+async function findOwnPost(id: string, userId: string, res: Response, action: 'edit' | 'delete') {
+  const post = await prisma.post.findUnique({ where: { id } })
+  if (!post) {
+    res.status(404).json({ error: 'Post not found' })
+    return null
+  }
+  // 401 means "I don't know who you are". This is 403: "I know who you are,
+  // and you are not allowed". We compare ids, not names, and the id comes from
+  // the session, so the browser has no way to pretend to be someone else.
+  if (post.authorId !== userId) {
+    res.status(403).json({ error: `You can only ${action} your own posts` })
+    return null
+  }
+  return post
+}
+
+// PATCH /posts/:id: edit your own post
+postsRouter.patch<{ id: string }>('/:id', requireAuth, async (req, res) => {
+  const post = await findOwnPost(req.params.id, req.user!.id, res, 'edit')
+  if (!post) return // the 404 or 403 has already been sent
+
+  const result = updatePostSchema.safeParse(req.body)
+  if (!result.success) {
+    res.status(400).json({ error: result.error.issues[0]?.message ?? 'Invalid post' })
+    return
+  }
+  const { title, body } = result.data
+
+  // Only change the body if one was sent. An empty body clears it.
+  const data: Prisma.PostUpdateInput = { title }
+  if (body !== undefined) data.body = body || null
+
+  const updated = await prisma.post.update({
+    where: { id: post.id },
+    data,
+    include: withNames,
+  })
+  res.json(toApiPost(updated))
+})
+
+// DELETE /posts/:id: delete your own post
+postsRouter.delete<{ id: string }>('/:id', requireAuth, async (req, res) => {
+  const post = await findOwnPost(req.params.id, req.user!.id, res, 'delete')
+  if (!post) return
+
+  await prisma.post.delete({ where: { id: post.id } })
+  res.status(204).end()
 })

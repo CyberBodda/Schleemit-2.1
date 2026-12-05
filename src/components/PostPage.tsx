@@ -1,9 +1,12 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
-import { fetchPost, NotFoundError } from '../api/posts.ts'
-import type { Comment, Post, Vote } from '../types/schleemit.ts'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useParams } from 'react-router'
+import { deletePost } from '../api/posts.ts'
+import { useAuth } from '../auth/auth-context.ts'
+import { usePost } from '../hooks/usePost.ts'
+import type { Comment, Vote } from '../types/schleemit.ts'
 import { countComments } from '../utils/comments.ts'
 import { PostDetail } from './PostDetails.tsx'
+import { messageCard } from './styles.ts'
 
 interface PostPageProps {
   now: number
@@ -12,23 +15,22 @@ interface PostPageProps {
   onAddComment: (postId: string, body: string, parentId?: string) => void
 }
 
-const messageCard =
-  'rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500'
-
 export function PostPage({ now, votes, commentsByPostId, onAddComment }: PostPageProps) {
   // The route is "/posts/:postId", so the :postId part of the address lands here
   const { postId = '' } = useParams()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const postQuery = usePost(postId)
 
-  const postQuery = useQuery({
-    // ['posts', 'abc'] sits under ['posts'], so refreshing the feed refreshes this too
-    queryKey: ['posts', postId],
-    queryFn: () => fetchPost(postId),
-    // If the feed is already loaded, show that copy at once while we fetch the fresh one
-    placeholderData: () =>
-      queryClient.getQueryData<Post[]>(['posts'])?.find((p) => p.id === postId),
-    // A post that doesn't exist won't appear if we ask again, so only retry other errors
-    retry: (failureCount, error) => !(error instanceof NotFoundError) && failureCount < 1,
+  const deleteMutation = useMutation({
+    mutationFn: () => deletePost(postId),
+    onSuccess: async () => {
+      navigate('/')
+      // The post is gone: forget our copy, and refresh the feed so it disappears there too
+      queryClient.removeQueries({ queryKey: ['posts', postId], exact: true })
+      await queryClient.invalidateQueries({ queryKey: ['posts'], exact: true })
+    },
   })
 
   if (postQuery.isPending) {
@@ -46,13 +48,17 @@ export function PostPage({ now, votes, commentsByPostId, onAddComment }: PostPag
     )
   }
 
+  const post = postQuery.data
   const comments = commentsByPostId[postId] ?? []
 
   return (
     <PostDetail
-      post={{ ...postQuery.data, commentCount: countComments(comments) }}
+      post={{ ...post, commentCount: countComments(comments) }}
       now={now}
       userVote={votes[postId] ?? null}
+      // Only used to decide whether to show the buttons. The server decides for real.
+      isOwner={user?.username === post.author}
+      onDelete={() => deleteMutation.mutateAsync()}
       comments={comments}
       onAddComment={(body, parentId) => onAddComment(postId, body, parentId)}
     />
