@@ -1,34 +1,36 @@
-import { useEffect, useRef } from 'react'
-import { Postcard } from './Postcard.tsx'
-import type { Post, SortOption, Vote } from '../types/schleemit.ts'
-import { formatTimeAgo } from '../utils/time.ts'
-import { messageCard } from './styles.ts'
+import { useEffect, useRef } from "react";
+import { Postcard } from "./Postcard.tsx";
+import type { Post, SortOption, Vote } from "../types/schleemit.ts";
+import { formatTimeAgo } from "../utils/time.ts";
+import { messageCard } from "./styles.ts";
 
 interface FeedColumnProps {
-  posts: Post[]
-  now: number
-  isLoading: boolean
-  errorMessage: string | null
-  onRetry: () => void
-  hasMore: boolean
-  isLoadingMore: boolean
-  loadMoreError: string | null
-  onLoadMore: () => void
+  posts: Post[];
+  now: number;
+  isLoading: boolean;
+  errorMessage: string | null;
+  onRetry: () => void;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  loadMoreError: string | null;
+  onLoadMore: () => void;
   // True while a new sort or search is loading and the old list is still on screen
-  isRefreshing: boolean
-  searchText: string
-  onVote: (post: Post, direction: Vote) => void
-  sortBy: SortOption
-  onSortChange: (sort: SortOption) => void
-  onPostClick?: (postId: string) => void
-  onCommentClick?: (postId: string) => void
+  isRefreshing: boolean;
+  searchText: string;
+  // The sort buttons (hidden on a profile, which is always newest first)
+  showSort?: boolean;
+  onVote: (post: Post, direction: Vote) => void;
+  sortBy: SortOption;
+  onSortChange: (sort: SortOption) => void;
+  onPostClick?: (postId: string) => void;
+  onCommentClick?: (postId: string) => void;
 }
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: 'hot', label: '🔥 Hot' },
-  { value: 'new', label: '✨ New' },
-  { value: 'top', label: '🏆 Top' },
-]
+  { value: "hot", label: "🔥 Hot" },
+  { value: "new", label: "✨ New" },
+  { value: "top", label: "🏆 Top" },
+];
 
 export function FeedColumn({
   posts,
@@ -42,6 +44,7 @@ export function FeedColumn({
   onLoadMore,
   isRefreshing,
   searchText,
+  showSort = true,
   onVote,
   sortBy,
   onSortChange,
@@ -50,36 +53,38 @@ export function FeedColumn({
 }: FeedColumnProps) {
   // Infinite scroll: an invisible marker under the last post. When it scrolls into
   // view, load the next page. (The button below does the same, for keyboards.)
-  const marker = useRef<HTMLDivElement>(null)
+  const marker = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = marker.current
-    if (!el || !hasMore || isLoadingMore || loadMoreError) return
+    const el = marker.current;
+    if (!el || !hasMore || isLoadingMore || loadMoreError) return;
     const observer = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting) onLoadMore()
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [hasMore, isLoadingMore, loadMoreError, onLoadMore, posts.length])
+      if (entries[0]?.isIntersecting) onLoadMore();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, isLoadingMore, loadMoreError, onLoadMore, posts.length]);
 
   return (
     <section className="space-y-4">
       {/* Sort bar */}
-      <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2">
-        {SORT_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => onSortChange(option.value)}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              sortBy === option.value
-                ? 'bg-neutral-200 text-neutral-900'
-                : 'text-neutral-600 hover:bg-neutral-100'
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      {showSort && (
+        <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2">
+          {SORT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => onSortChange(option.value)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                sortBy === option.value
+                  ? "bg-neutral-200 text-neutral-900"
+                  : "text-neutral-600 hover:bg-neutral-100"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* One of four things: loading, error, empty, or the posts */}
       {isLoading ? (
@@ -97,10 +102,14 @@ export function FeedColumn({
         </div>
       ) : posts.length === 0 ? (
         <div className={messageCard}>
-          {searchText ? `No posts match "${searchText}".` : 'No posts here yet.'}
+          {searchText
+            ? `No posts match "${searchText}".`
+            : "No posts here yet."}
         </div>
       ) : (
-        <div className={`space-y-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+        <div
+          className={`space-y-3 transition-opacity ${isRefreshing ? "opacity-60" : ""}`}
+        >
           {posts.map((post) => (
             <Postcard
               key={post.id}
@@ -130,12 +139,16 @@ export function FeedColumn({
                 disabled={isLoadingMore}
                 className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-60"
               >
-                {isLoadingMore ? 'Loading…' : loadMoreError ? 'Try again' : 'Load more'}
+                {isLoadingMore
+                  ? "Loading…"
+                  : loadMoreError
+                    ? "Try again"
+                    : "Load more"}
               </button>
             </div>
           )}
         </div>
       )}
     </section>
-  )
+  );
 }

@@ -13,6 +13,7 @@ export interface NewPost {
 export async function fetchPostsPage(params: FeedParams, cursor: string | null): Promise<FeedPage> {
   const query = new URLSearchParams({ sort: params.sort })
   if (params.community) query.set('community', params.community)
+  if (params.author) query.set('author', params.author)
   if (params.search) query.set('q', params.search)
   if (cursor) query.set('cursor', cursor)
   const res = await fetch(`/api/posts?${query}`) // URLSearchParams escapes the text for us

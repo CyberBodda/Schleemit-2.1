@@ -59,5 +59,30 @@ export interface FeedPage {
 export interface FeedParams {
   sort: SortOption
   community: string | null
+  // Only this user's posts (profile page); null = everyone's
+  author: string | null
   search: string
+}
+
+// The numbers at the top of a profile page
+export interface UserProfile {
+  username: string
+  createdAt: number
+  postCount: number
+  commentCount: number
+}
+
+// A comment as listed on a profile: it carries the post it was written on
+export interface ProfileComment {
+  id: string
+  body: string
+  createdAt: number
+  edited: boolean
+  score: number
+  post: { id: string; title: string; subreddit: string }
+}
+
+export interface ProfileCommentsPage {
+  comments: ProfileComment[]
+  nextCursor: string | null
 }

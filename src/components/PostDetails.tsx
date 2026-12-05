@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { CommentNode, Post, Vote } from '../types/schleemit.ts'
 import { formatTimeAgo } from '../utils/time.ts'
 import { CommentThread } from './CommentThread.tsx'
+import { UserLink } from './UserLink.tsx'
 import { VoteButtons } from './VoteButtons.tsx'
 
 interface PostDetailProps {
@@ -82,7 +83,9 @@ export function PostDetail({
         <div className="mb-2 flex items-center gap-1.5 text-xs text-neutral-500">
           <span className="font-semibold text-neutral-900">sch/{post.subreddit}</span>
           <span>•</span>
-          <span>Posted by u/{post.author}</span>
+          <span>
+            Posted by <UserLink username={post.author} />
+          </span>
           <span>•</span>
           <span>{formatTimeAgo(post.createdAt, now)}</span>
         </div>

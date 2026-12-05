@@ -11,6 +11,7 @@ import { CreatePostModal } from './components/CreatePostModal.tsx'
 import { FeedColumn } from './components/FeedColumn.tsx'
 import { Header } from './components/Header.tsx'
 import { PostPage } from './components/PostPage.tsx'
+import { ProfilePage } from './components/ProfilePage.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
 import { useCommunities } from './hooks/useCommunities.ts'
@@ -61,7 +62,12 @@ function App() {
   // Sorting, filtering and searching now happen on the server. We only describe
   // what we want; changing any of these makes useFeed fetch a different list.
   const search = useDebouncedValue(searchQuery.trim()) // wait until typing pauses
-  const { query: feedQuery, posts } = useFeed({ sort: sortBy, community: selectedSubreddit, search })
+  const { query: feedQuery, posts } = useFeed({
+    sort: sortBy,
+    community: selectedSubreddit,
+    author: null,
+    search,
+  })
 
   // Returns a promise so the modal can wait for the server, and show an error
   // if the server says no
@@ -128,6 +134,7 @@ function App() {
               path="/c/:name"
               element={<CommunityPage name={selectedSubreddit ?? ''}>{feed}</CommunityPage>}
             />
+            <Route path="/u/:username" element={<ProfilePage now={now} />} />
             <Route
               path="/posts/:postId"
               element={

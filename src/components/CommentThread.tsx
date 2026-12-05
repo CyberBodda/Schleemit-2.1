@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { CommentNode, Vote } from '../types/schleemit.ts'
 import { countReplies } from '../utils/comments.ts'
 import { formatTimeAgo } from '../utils/time.ts'
+import { UserLink } from './UserLink.tsx'
 import { VoteButtons } from './VoteButtons.tsx'
 
 interface ThreadProps {
@@ -91,7 +92,11 @@ function CommentItem({
           {isCollapsed ? '+' : '–'}
         </button>
         <span className="font-semibold text-neutral-800">
-          {comment.deleted ? '[deleted]' : `u/${comment.author}`}
+          {comment.deleted || comment.author === null ? (
+            '[deleted]'
+          ) : (
+            <UserLink username={comment.author} />
+          )}
         </span>
         <span>•</span>
         <span>{formatTimeAgo(comment.createdAt, now)}</span>

@@ -6,6 +6,8 @@ import { Prisma } from './generated/prisma/client.ts'
 export const feedQuerySchema = z.object({
   sort: z.enum(['hot', 'new', 'top']).default('hot'),
   community: z.string().trim().min(1).optional(),
+  // Only this user's posts (the profile page)
+  author: z.string().trim().min(1).optional(),
   q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   cursor: z.string().optional(),
@@ -21,6 +23,8 @@ type Cursor = z.infer<typeof cursorSchema>
 
 // The cursor travels as an opaque string. The browser never looks inside it.
 const encodeCursor = (c: Cursor) => Buffer.from(JSON.stringify(c)).toString('base64url')
+
+export const encodeFeedCursor = encodeCursor
 
 export function decodeCursor(text: string, sort: FeedQuery['sort']): Cursor | null {
   try {
@@ -65,6 +69,13 @@ export async function findFeedPage(query: FeedQuery, cursor: Cursor | null) {
   if (query.community) {
     conditions.push(
       Prisma.sql`p.community_id = (SELECT id FROM communities WHERE name = ${query.community})`,
+    )
+  }
+  // Same idea for the author: with (author_id, created_at) indexed, a user's
+  // newest posts are read straight off that index.
+  if (query.author) {
+    conditions.push(
+      Prisma.sql`p.author_id = (SELECT id FROM users WHERE username = ${query.author})`,
     )
   }
   if (query.q) conditions.push(Prisma.sql`p.title ILIKE ${'%' + escapeLike(query.q) + '%'}`)

@@ -48,9 +48,12 @@ export function Header({
           {!isLoading &&
             (user ? (
               <>
-                <span className="hidden text-sm font-medium text-neutral-700 sm:inline">
+                <Link
+                  to={`/u/${user.username}`}
+                  className="hidden text-sm font-medium text-neutral-700 hover:underline sm:inline"
+                >
                   u/{user.username}
-                </span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => logout().catch(console.error)}
