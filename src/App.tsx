@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { createPost, fetchPosts, type NewPost } from './api/posts.ts'
 import { CreatePostModal } from './components/CreatePostModal.tsx'
 import { FeedColumn } from './components/FeedColumn.tsx'
 import { Header } from './components/Header.tsx'
 import { PostDetail } from './components/PostDetails.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
-import { MOCK_COMMENTS, MOCK_POSTS, SUBREDDITS } from './data/mockData.ts'
-import type { Comment, Post, SortOption, Vote } from './types/schleemit.ts'
+import { MOCK_COMMENTS, SUBREDDITS } from './data/mockData.ts'
+import { useNow } from './hooks/useNow.ts'
+import type { Comment, SortOption, Vote } from './types/schleemit.ts'
 import './index.css'
-
 
 function addReplyRecursive(
   comments: Comment[],
@@ -25,8 +27,26 @@ function addReplyRecursive(
   })
 }
 
+// Comments still live in the browser, so we count them here.
+// In Milestone 4 the server will send the count.
+function countComments(comments: Comment[]): number {
+  return comments.reduce((total, c) => total + 1 + countComments(c.replies ?? []), 0)
+}
+
 function App() {
-  const [posts, setPosts] = useState<Post[]>(MOCK_POSTS)
+  const queryClient = useQueryClient()
+
+  // Ask the API for the posts. TanStack Query runs fetchPosts, keeps the answer
+  // in a cache under the key ['posts'], and tracks loading and error for us.
+  const postsQuery = useQuery({ queryKey: ['posts'], queryFn: fetchPosts })
+
+  // Sending a new post to the API
+  const createPostMutation = useMutation({
+    mutationFn: createPost,
+    // The server has a new post, so our cached list is out of date: fetch it again
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['posts'] }),
+  })
+
   const [commentsByPostId, setCommentsByPostId] =
     useState<Record<string, Comment[]>>(MOCK_COMMENTS)
   const [searchQuery, setSearchQuery] = useState('')
@@ -34,10 +54,20 @@ function App() {
   const [selectedSubreddit, setSelectedSubreddit] = useState<string | null>(null)
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  // The current user's votes, keyed by post id, e.g. { '1': 'up' }
+  // The current user's votes, keyed by post id, e.g. { 'seed-post-1': 'up' }
   const [votes, setVotes] = useState<Record<string, Vote | null>>({})
-  // Read the clock once, when the app loads, so rendering stays predictable
-  const [loadedAt] = useState(() => Date.now())
+  // The current time, refreshed every minute
+  const now = useNow()
+
+  // The posts from the server, plus the comment counts we work out locally
+  const posts = useMemo(
+    () =>
+      (postsQuery.data ?? []).map((p) => ({
+        ...p,
+        commentCount: countComments(commentsByPostId[p.id] ?? []),
+      })),
+    [postsQuery.data, commentsByPostId],
+  )
 
   const visiblePosts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -54,11 +84,11 @@ function App() {
     return [...filtered].sort((a, b) => {
       if (sortBy === 'new') return b.createdAt - a.createdAt
       if (sortBy === 'top') return b.score - a.score
-      const ageHoursA = Math.max(1, (loadedAt - a.createdAt) / 3_600_000)
-      const ageHoursB = Math.max(1, (loadedAt - b.createdAt) / 3_600_000)
+      const ageHoursA = Math.max(1, (now - a.createdAt) / 3_600_000)
+      const ageHoursB = Math.max(1, (now - b.createdAt) / 3_600_000)
       return b.score / ageHoursB - a.score / ageHoursA
     })
-  }, [posts, searchQuery, sortBy, selectedSubreddit, loadedAt])
+  }, [posts, searchQuery, sortBy, selectedSubreddit, now])
 
   const selectedPost = posts.find((p) => p.id === selectedPostId) ?? null
 
@@ -70,27 +100,10 @@ function App() {
     }))
   }
 
-  const handleCreatePost = ({
-    subreddit,
-    title,
-    body,
-  }: {
-    subreddit: string
-    title: string
-    body: string
-  }) => {
-    const newPost: Post = {
-      id: crypto.randomUUID(),
-      subreddit,
-      title,
-      body: body || undefined,
-      author: 'you',
-      score: 1,
-      commentCount: 0,
-      timeAgo: 'Just now',
-      createdAt: Date.now(),
-    }
-    setPosts((prev) => [newPost, ...prev])
+  // Returns a promise so the modal can wait for the server, and show an error
+  // if the server says no
+  const handleCreatePost = async (post: NewPost) => {
+    await createPostMutation.mutateAsync(post)
     setSelectedPostId(null)
   }
 
@@ -112,12 +125,6 @@ function App() {
         : [newComment, ...existing]
       return { ...prev, [selectedPostId]: updated }
     })
-
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === selectedPostId ? { ...p, commentCount: p.commentCount + 1 } : p,
-      ),
-    )
   }
 
   return (
@@ -138,6 +145,7 @@ function App() {
           {selectedPost ? (
             <PostDetail
               post={selectedPost}
+              now={now}
               userVote={votes[selectedPost.id] ?? null}
               comments={commentsByPostId[selectedPost.id] ?? []}
               onBack={() => setSelectedPostId(null)}
@@ -146,6 +154,13 @@ function App() {
           ) : (
             <FeedColumn
               posts={visiblePosts}
+              now={now}
+              isLoading={postsQuery.isPending}
+              errorMessage={
+                // If a refresh fails we keep showing the posts we already have
+                postsQuery.isError && !postsQuery.data ? postsQuery.error.message : null
+              }
+              onRetry={() => void postsQuery.refetch()}
               votes={votes}
               onVote={handleVote}
               sortBy={sortBy}

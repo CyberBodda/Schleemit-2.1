@@ -5,7 +5,8 @@ interface CreatePostModalProps {
   subreddits: string[]
   defaultSubreddit?: string | null
   onClose: () => void
-  onSubmit: (data: { subreddit: string; title: string; body: string }) => void
+  // Returns a promise: it resolves when the post is saved and rejects if it fails
+  onSubmit: (data: { subreddit: string; title: string; body: string }) => Promise<void>
 }
 
 export function CreatePostModal({
@@ -20,26 +21,38 @@ export function CreatePostModal({
   const subreddit = chosenSubreddit ?? defaultSubreddit ?? subreddits[0] ?? 'reactjs'
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   if (!isOpen) return null
 
   const handleClose = () => {
     setChosenSubreddit(null)
+    setError(null)
     onClose()
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !subreddit.trim()) return
 
-    onSubmit({
-      subreddit: subreddit.trim().replace(/^r\//, ''),
-      title: title.trim(),
-      body: body.trim(),
-    })
-    setTitle('')
-    setBody('')
-    handleClose()
+    setIsSubmitting(true)
+    setError(null)
+    try {
+      // Wait for the server. Only clear the form if the post was really saved.
+      await onSubmit({
+        subreddit: subreddit.trim().replace(/^r\//, ''),
+        title: title.trim(),
+        body: body.trim(),
+      })
+      setTitle('')
+      setBody('')
+      handleClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -108,6 +121,12 @@ export function CreatePostModal({
             />
           </div>
 
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -118,9 +137,10 @@ export function CreatePostModal({
             </button>
             <button
               type="submit"
-              className="rounded-full bg-orange-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
+              disabled={isSubmitting}
+              className="rounded-full bg-orange-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:opacity-60"
             >
-              Post
+              {isSubmitting ? 'Posting…' : 'Post'}
             </button>
           </div>
         </form>

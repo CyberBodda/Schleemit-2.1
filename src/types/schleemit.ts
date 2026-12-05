@@ -15,7 +15,6 @@ export interface Post {
   author: string
   score: number
   commentCount: number
-  timeAgo: string
   createdAt: number
 }
 

@@ -1,9 +1,13 @@
 import { Postcard } from './Postcard.tsx'
 import type { Post, SortOption, Vote } from '../types/schleemit.ts'
-
+import { formatTimeAgo } from '../utils/time.ts'
 
 interface FeedColumnProps {
   posts: Post[]
+  now: number
+  isLoading: boolean
+  errorMessage: string | null
+  onRetry: () => void
   votes: Record<string, Vote | null>
   onVote: (postId: string, direction: Vote) => void
   sortBy: SortOption
@@ -18,8 +22,15 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'top', label: '🏆 Top' },
 ]
 
+const messageCard =
+  'rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500'
+
 export function FeedColumn({
   posts,
+  now,
+  isLoading,
+  errorMessage,
+  onRetry,
   votes,
   onVote,
   sortBy,
@@ -47,11 +58,22 @@ export function FeedColumn({
         ))}
       </div>
 
-      {/* Post list or empty state */}
-      {posts.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
-          No posts match your search.
+      {/* One of four things: loading, error, empty, or the posts */}
+      {isLoading ? (
+        <div className={messageCard}>Loading posts…</div>
+      ) : errorMessage ? (
+        <div role="alert" className={messageCard}>
+          <p className="mb-3 text-red-600">{errorMessage}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded-full bg-orange-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-700"
+          >
+            Try again
+          </button>
         </div>
+      ) : posts.length === 0 ? (
+        <div className={messageCard}>No posts match your search.</div>
       ) : (
         <div className="space-y-3">
           {posts.map((post) => (
@@ -64,7 +86,7 @@ export function FeedColumn({
               userVote={votes[post.id] ?? null}
               onVote={(direction) => onVote(post.id, direction)}
               commentCount={post.commentCount}
-              timeAgo={post.timeAgo}
+              timeAgo={formatTimeAgo(post.createdAt, now)}
               onPostClick={() => onPostClick?.(post.id)}
               onCommentClick={() => onCommentClick?.(post.id)}
             />

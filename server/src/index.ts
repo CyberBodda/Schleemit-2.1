@@ -4,8 +4,11 @@ import { postsRouter } from './routes/posts.ts'
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
 
-// Any request starting with /posts is handled by postsRouter
-app.use('/posts', postsRouter)
+// Read JSON request bodies into req.body
+app.use(express.json())
+
+// Any request starting with /api/posts is handled by postsRouter
+app.use('/api/posts', postsRouter)
 
 app.listen(port, (error) => {
   // Express also calls this if it couldn't start, e.g. the port is taken

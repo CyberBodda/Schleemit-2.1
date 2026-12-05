@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import type { Comment, Post, Vote } from '../types/schleemit.ts'
+import { formatTimeAgo } from '../utils/time.ts'
 import { scoreWithVote } from '../utils/votes.ts'
 
 interface PostDetailProps {
   post: Post
+  now: number
   userVote: Vote | null
   comments: Comment[]
   onBack: () => void
@@ -79,6 +81,7 @@ function CommentItem({
 
 export function PostDetail({
   post,
+  now,
   userVote,
   comments,
   onBack,
@@ -109,7 +112,7 @@ export function PostDetail({
           <span>•</span>
           <span>Posted by u/{post.author}</span>
           <span>•</span>
-          <span>{post.timeAgo}</span>
+          <span>{formatTimeAgo(post.createdAt, now)}</span>
         </div>
 
         <h1 className="mb-3 text-xl font-bold text-neutral-900">{post.title}</h1>
