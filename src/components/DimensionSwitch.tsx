@@ -14,6 +14,9 @@ export function DimensionSwitch() {
   const { dimension, isShifting, shift } = useDimension()
   const night = dimension === 'night'
   const knob = KNOB[dimension]
+  // Where the knob is heading: it starts for the other side the moment you click, and that
+  // stays true when the dimension really changes, so it makes one unbroken trip
+  const knobOnNight = isShifting ? !night : night
 
   return (
     <button
@@ -22,7 +25,7 @@ export function DimensionSwitch() {
       aria-checked={night}
       aria-label={night ? 'Switch to day dimension' : 'Switch to night dimension'}
       title="Shift dimension"
-      className={`shift${isShifting ? ' go' : ''}`}
+      className={`shift${isShifting ? ' go' : ''}${knobOnNight ? ' on' : ''}`}
       onClick={shift}
     >
       <span className="knob">

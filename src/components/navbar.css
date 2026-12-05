@@ -178,18 +178,33 @@
 .navbar .sr-only { position: absolute; left: -9999px; }
 
 /* ---------- The dimension shift switch (INSTRUCTIONS.txt section 6) ---------- */
-.navbar .shift { position: relative; flex: none; width: 72px; height: 40px; padding: 0; border-radius: 999px; cursor: pointer; }
-.navbar .shift { border: 1px solid rgba(255,255,255,.95); background: linear-gradient(90deg,#fff1b8,#ffc0e6 60%,#e9d5ff); box-shadow: inset 0 2px 6px rgba(160,60,200,.25), 0 6px 16px -8px rgba(200,40,170,.6); }
-.dark .navbar .shift { border: 2.5px solid #05070f; background: #0b1026; box-shadow: 3px 3px 0 #05070f; }
-.navbar .knob { position: absolute; top: 50%; left: 3px; width: 32px; height: 32px; line-height: 0; transform: translateY(-50%); transition: transform .5s cubic-bezier(.6,0,.2,1); }
-.dark .navbar .knob { left: auto; right: 2px; }
+.navbar .shift { position: relative; flex: none; width: 72px; height: 40px; padding: 0; border-radius: 999px; cursor: pointer; overflow: hidden; }
+.navbar .shift { border: 1px solid rgba(255,255,255,.95); background: #0b1026; box-shadow: inset 0 2px 6px rgba(160,60,200,.25), 0 6px 16px -8px rgba(200,40,170,.6); }
+.dark .navbar .shift { border: 2.5px solid #05070f; box-shadow: 3px 3px 0 #05070f; }
+/* The day gradient sits on its own layer that fades out, because a gradient can't
+   transition into a flat colour */
+.navbar .shift::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg,#fff1b8,#ffc0e6 60%,#e9d5ff);
+  transition: opacity .6s ease-in-out;
+}
+.dark .navbar .shift::before { opacity: 0; }
+/* The knob is always anchored on the left and slides with transform only (smooth, GPU-friendly).
+   .on is where it is heading, set the moment you click (see DimensionSwitch.tsx). */
+.navbar .knob {
+  position: absolute; top: 50%; left: 3px; width: 32px; height: 32px; line-height: 0;
+  transform: translate(0, -50%) rotate(0deg);
+  transition: transform .6s cubic-bezier(.65,0,.35,1);
+}
+.navbar .shift.on .knob { transform: translate(30px, -50%) rotate(360deg); }
 .navbar .knob svg { display: block; animation: knobspin 9s linear infinite; }
-.navbar .shift.go .knob { transform: translate(32px, -50%) rotate(540deg); }
-.dark .navbar .shift.go .knob { transform: translate(-32px, -50%) rotate(-540deg); }
 @keyframes knobspin { to { transform: rotate(360deg); } }
-/* the page-wide colour surge while the shift plays */
-html { transition: filter .45s; }
-html.dimension-surge { filter: saturate(1.6) brightness(1.15) hue-rotate(40deg); }
+/* While the shift plays, the page's blocks are balls on a layer of their own (dimension/morph.ts).
+   The real page is hidden at once, and shown again at once under the ghosts, which then fade
+   off it. (Fading both at the same time let the sky show through halfway.) */
+html.morphing .morph-stage { opacity: 0; pointer-events: none; }
+.morph-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+.morph-ghost { position: absolute; left: 0; top: 0; will-change: transform; box-shadow: 0 10px 24px -12px rgba(20, 0, 40, .55); }
 
 @media (max-width: 760px) {
   .navbar { gap: 10px; padding: 0 14px; height: 68px; }
@@ -202,8 +217,7 @@ html.dimension-surge { filter: saturate(1.6) brightness(1.15) hue-rotate(40deg);
   .navbar .shift { width: 64px; height: 36px; }
   .navbar .knob { width: 28px; height: 28px; }
   .navbar .knob svg { width: 28px; height: 28px; }
-  .navbar .shift.go .knob { transform: translate(28px, -50%) rotate(540deg); }
-  .dark .navbar .shift.go .knob { transform: translate(-28px, -50%) rotate(-540deg); }
+  .navbar .shift.on .knob { transform: translate(26px, -50%) rotate(360deg); }
   /* the magnifier opens the search as a bar under the navbar */
   .navbar.search-open { height: auto; flex-wrap: wrap; padding-bottom: 12px; min-height: 68px; }
   .navbar.search-open .search { display: flex; order: 3; flex: 1 0 100%; max-width: none; }
@@ -271,17 +285,56 @@ html.dimension-surge { filter: saturate(1.6) brightness(1.15) hue-rotate(40deg);
   .lid { transform: scaleY(0); }
 }
 
-/* The day and night logos are different drawings, so they cross-fade in */
-.navbar .logo svg { animation: logo-in .45s ease-out; }
-@keyframes logo-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+/* No fade on the logo itself: when the "arriving" class came off, a fade-in here restarted
+   and the logo blinked out just as the creature had landed. The shift's story is below. */
+
+/* ---------- The dimension shift, told by the logo (Logo.tsx) ----------
+   leaving (0.6s): the creature crouches, hops and dives into its portal, then the portal closes.
+   arriving (0.7s): the other portal opens and its creature jumps out and lands with a squash.
+   The creature is clipped at the portal's mouth, so moving it down 70px hides it "inside". */
+.logo .portal { transform-box: view-box; transform-origin: 32px 52px; }
+.logo svg.leaving .schleem { animation: dive .6s cubic-bezier(.45, 0, .55, 1) forwards; }
+.logo svg.leaving .portal { animation: portal-close .6s ease-in forwards; }
+.logo svg.leaving .shock { opacity: 1; }
+.logo svg.leaving .calm { opacity: 0; }
+.logo svg.leaving .rim-flash { animation: flash .6s ease-out 1; }
+.logo svg.arriving .schleem { animation: emerge .7s cubic-bezier(.3, 0, .3, 1) both; }
+.logo svg.arriving .portal { animation: portal-open .7s cubic-bezier(.2, .9, .3, 1.2) both; }
+.logo svg.arriving .rim-flash { animation: flash .7s ease-out 1; }
+@keyframes dive {
+  0% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(3px) scale(1.14, .84); }      /* crouch */
+  42% { transform: translateY(-11px) scale(.9, 1.14); }     /* hop up */
+  52% { transform: translateY(-11px) scale(.95, 1.06); }    /* hang for a moment */
+  75%, 100% { transform: translateY(70px) scale(.7, 1.1); } /* down the hole, antennas and all */
+}
+@keyframes portal-close {
+  0%, 70% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0, .2); opacity: 0; }
+}
+@keyframes portal-open {
+  0% { transform: scale(0, .2); opacity: 0; }
+  32% { transform: scale(1.12, 1.12); opacity: 1; }
+  45%, 100% { transform: scale(1); opacity: 1; }
+}
+@keyframes emerge {
+  0%, 30% { transform: translateY(70px) scale(.7, 1.1); }   /* still inside */
+  58% { transform: translateY(-13px) scale(.88, 1.18); }    /* shoots out */
+  78% { transform: translateY(2px) scale(1.14, .86); }      /* lands with a squash */
+  90% { transform: translateY(-1.5px) scale(.97, 1.03); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
 
 /* While the dimension changes, colours fade instead of snapping (useDimension adds this class briefly) */
 .theme-transition, .theme-transition *, .theme-transition *::before, .theme-transition *::after {
   transition: background-color .35s ease, color .35s ease, border-color .35s ease,
     fill .35s ease, stroke .35s ease, box-shadow .35s ease !important;
 }
+/* ...but the switch keeps its own slide and fade, or the rule above would cut them short */
+.theme-transition .navbar .knob { transition: transform .6s cubic-bezier(.65,0,.35,1) !important; }
+.theme-transition .navbar .shift::before { transition: opacity .6s ease-in-out !important; }
 @media (prefers-reduced-motion: reduce) {
   .theme-transition, .theme-transition * { transition: none !important; }
-  .navbar .logo svg { animation: none; }
-  html { transition: none; }
+  .navbar .knob, .navbar .shift::before,
+  .theme-transition .navbar .knob, .theme-transition .navbar .shift::before { transition: none !important; }
 }

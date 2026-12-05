@@ -1,12 +1,56 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useDimension, type Dimension } from '../dimension/dimension-context.ts'
 import { spiralArm } from './spiral.ts'
 
 // The schleemit logo: the Schleem peeking out of its portal. By day it is an orange
 // slime creature; at night it becomes the Glimmer over a green spiral portal.
 // The wiggling, blinking and the startled "slurp" on hover are CSS (see navbar.css).
 
-export function Logo({ dimension }: { dimension: 'day' | 'night' }) {
-  return dimension === 'night' ? <NightLogo /> : <DayLogo />
+// The dimension shift, told by the logo: the creature hops into its portal and the portal
+// closes ("leaving"), then the other dimension's portal opens and its creature jumps out
+// ("arriving"). The moves themselves are CSS keyframes in navbar.css.
+const LOGO_TIMING = { leaving: 600, arriving: 700 }
+type Phase = 'idle' | 'leaving' | 'arriving'
+
+const prefersReducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function Logo({ dimension }: { dimension: Dimension }) {
+  const { isShifting } = useDimension()
+  // The logo on show. It changes only when the old creature has gone, which is a little
+  // after the page itself has changed dimension.
+  const [shown, setShown] = useState(dimension)
+  const [phase, setPhase] = useState<Phase>('idle')
+  const latest = useRef(dimension)
+  useEffect(() => {
+    latest.current = dimension
+  }, [dimension])
+
+  // Start leaving the moment the switch is clicked (or if the dimension changed without
+  // the switch animating). Adjusting state while rendering, guarded so it happens once.
+  if (phase === 'idle' && (isShifting || shown !== dimension)) {
+    if (prefersReducedMotion()) {
+      if (shown !== dimension) setShown(dimension)
+    } else {
+      setPhase('leaving')
+    }
+  }
+
+  useEffect(() => {
+    if (phase === 'idle') return
+    const timer = window.setTimeout(() => {
+      if (phase === 'leaving') {
+        setShown(latest.current) // the old creature is gone: show the new dimension's logo
+        setPhase('arriving')
+      } else {
+        setPhase('idle')
+      }
+    }, LOGO_TIMING[phase])
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  const className = phase === 'idle' ? undefined : phase
+  return shown === 'night' ? <NightLogo className={className} /> : <DayLogo className={className} />
 }
 
 const DAY = {
@@ -15,11 +59,11 @@ const DAY = {
   swirlA: '#8FE7FF', swirlB: '#FFB8E6', halo: 'rgba(255,79,216,.28)', rim: '#FFFFFF', spark: '#FF4FD8',
 }
 
-function DayLogo() {
+function DayLogo({ className }: { className?: string }) {
   const k = useId()
   const p = DAY
   return (
-    <svg viewBox="-2 -6 68 70" aria-hidden="true">
+    <svg viewBox="-2 -6 68 70" aria-hidden="true" className={className}>
       <defs>
         <linearGradient id={`${k}b`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.bodyTop} />
@@ -40,12 +84,14 @@ function DayLogo() {
         </clipPath>
       </defs>
 
-      {/* the portal: a hole in the ground, seen in perspective */}
+      {/* the portal: a hole in the ground, seen in perspective (it opens and closes as one) */}
+      <g className="portal">
       <ellipse cx="32" cy="52" rx="31" ry="10" fill={p.halo} />
       <ellipse cx="32" cy="52" rx="26" ry="7.6" fill={`url(#${k}h)`} />
       <ellipse className="swirl" cx="32" cy="52.4" rx="19" ry="5" fill="none" stroke={p.swirlA} strokeWidth="1.6" strokeDasharray="9 6" strokeLinecap="round" opacity=".9" />
       <ellipse className="swirl rev" cx="32" cy="52.8" rx="11" ry="2.8" fill="none" stroke={p.swirlB} strokeWidth="1.4" strokeDasharray="5 4" strokeLinecap="round" opacity=".85" />
       <path d="M6 52a26 7.6 0 0 1 52 0" fill="none" stroke={`url(#${k}r)`} strokeWidth="2.6" strokeLinecap="round" opacity=".75" />
+      </g>
 
       {/* the Schleem */}
       <g clipPath={`url(#${k}c)`}>
@@ -83,7 +129,7 @@ function DayLogo() {
       </g>
 
       {/* front lip of the portal, drawn over the creature's base */}
-      <path d="M6 52a26 7.6 0 0 0 52 0" fill="none" stroke={`url(#${k}r)`} strokeWidth="3" strokeLinecap="round" />
+      <path className="portal" d="M6 52a26 7.6 0 0 0 52 0" fill="none" stroke={`url(#${k}r)`} strokeWidth="3" strokeLinecap="round" />
       <ellipse className="rim-flash" cx="32" cy="52" rx="27" ry="8.4" fill="none" stroke="#fff" strokeWidth="2.4" />
       <circle className="spark" cx="2" cy="40" r="1.6" fill={p.spark} />
       <circle className="spark" cx="60" cy="34" r="1.3" fill={p.rimB} />
@@ -109,10 +155,10 @@ function Tentacle({ x, d, delay, gradient }: { x: number; d: number; delay: numb
   )
 }
 
-function NightLogo() {
+function NightLogo({ className }: { className?: string }) {
   const k = useId()
   return (
-    <svg viewBox="-2 -6 68 70" aria-hidden="true">
+    <svg viewBox="-2 -6 68 70" aria-hidden="true" className={className}>
       <defs>
         <radialGradient id={`${k}p`} cx=".5" cy=".5" r=".5">
           <stop offset="0" stopColor="#EFFFE0" />
@@ -145,6 +191,7 @@ function NightLogo() {
       </defs>
 
       {/* green portal: spiral arms over a deep vortex, spinning, seen in perspective */}
+      <g className="portal">
       <ellipse cx="32" cy="52" rx="32" ry="11" fill="rgba(57,255,136,.22)" filter={`url(#${k}g)`} />
       <g transform="translate(32 52) scale(1 .3)">
         <circle r="27" fill={`url(#${k}p)`} />
@@ -162,6 +209,7 @@ function NightLogo() {
         </circle>
       </g>
       <path d="M5 52a27 8.1 0 0 1 54 0" fill="none" stroke="#3DFFA0" strokeWidth="2" strokeLinecap="round" opacity=".6" />
+      </g>
 
       {/* the Glimmer */}
       <g clipPath={`url(#${k}c)`}>
@@ -204,7 +252,7 @@ function NightLogo() {
         </g>
       </g>
 
-      <path d="M5 52a27 8.1 0 0 0 54 0" fill="none" stroke="#3DFFA0" strokeWidth="2.8" strokeLinecap="round" filter={`url(#${k}g)`} />
+      <path className="portal" d="M5 52a27 8.1 0 0 0 54 0" fill="none" stroke="#3DFFA0" strokeWidth="2.8" strokeLinecap="round" filter={`url(#${k}g)`} />
       <ellipse className="rim-flash" cx="32" cy="52" rx="28" ry="8.6" fill="none" stroke="#EFFFE0" strokeWidth="2.4" />
       <circle className="spark" cx="2" cy="40" r="1.5" fill="#67FFB5" />
       <circle className="spark" cx="60" cy="33" r="1.3" fill="#C6FF5E" />

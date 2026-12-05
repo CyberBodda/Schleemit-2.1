@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { DimensionContext, type Dimension } from './dimension-context.ts'
+import { morphLayout } from './morph.ts'
+
+// The balls take the colours of the switch knob's spiral arms in each dimension
+const BALL_COLOURS: Record<Dimension, string[]> = {
+  day: ['#FF8AD8', '#7CF5FF', '#FFE27A', '#B892FF'],
+  night: ['#C6FF5E', '#3DDC84', '#7CF5FF', '#FF5FD2'],
+}
 
 const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -22,11 +29,14 @@ export function DimensionProvider({ children }: { children: ReactNode }) {
     return () => pending.forEach(window.clearTimeout)
   }, [])
 
-  // The dimension shift (INSTRUCTIONS.txt section 6): the switch's knob slides and spins and the
-  // page gets a 0.45s colour surge; 480ms in, the dimension really changes.
-  // With reduced motion there is no animation and the change is instant.
+  // The dimension shift (INSTRUCTIONS.txt section 6): the switch's knob slides and spins while
+  // every block on the page turns into a ball and flies to its place in the other layout
+  // (see morph.ts). With reduced motion there is no animation and the change is instant.
+  // A ref, not state, guards against a second click: the knob's `isShifting` ends at the
+  // swap, but the balls are still flying after it.
+  const busy = useRef(false)
   const shift = useCallback(() => {
-    if (isShifting) return
+    if (busy.current) return
     const root = document.documentElement
     const next: Dimension = dimension === 'night' ? 'day' : 'night'
     const apply = () => {
@@ -41,16 +51,19 @@ export function DimensionProvider({ children }: { children: ReactNode }) {
       apply()
       return
     }
+    busy.current = true
     setIsShifting(true)
-    root.classList.add('dimension-surge')
-    timers.current.push(
-      window.setTimeout(() => {
+    void morphLayout({
+      swap: () => {
         apply()
         setIsShifting(false)
-        timers.current.push(window.setTimeout(() => root.classList.remove('dimension-surge'), 60))
-      }, 480),
-    )
-  }, [dimension, isShifting])
+      },
+      from: BALL_COLOURS[dimension],
+      to: BALL_COLOURS[next],
+    }).finally(() => {
+      busy.current = false
+    })
+  }, [dimension])
 
   return (
     <DimensionContext.Provider value={{ dimension, isShifting, shift, calmSky, setCalmSky }}>

@@ -165,6 +165,9 @@ function App() {
         onCreateClick={() => openCreateModal()}
       />
 
+      {/* Whichever layout shows, it sits in the morph stage: the dimension shift turns the
+          blocks in here into balls and flies them to the other layout (dimension/morph.ts) */}
+      <div className="morph-stage">
       {homeLayout === 'drift' ? (
         <DriftHome communities={communities} now={now} onOpenPortal={openCreateModal} />
       ) : homeLayout === 'reader' ? (
@@ -186,6 +189,7 @@ function App() {
           />
         </main>
       )}
+      </div>
 
       <CreatePostModal
         key={modalOpenings}

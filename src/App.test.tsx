@@ -421,14 +421,15 @@ describe('the header', () => {
     const toNight = await screen.findByRole('switch', { name: 'Switch to night dimension' })
     expect(toNight).toHaveAttribute('aria-checked', 'false')
     await user.click(toNight)
-    // the knob animates first (the dimension changes 480ms in)...
+    // the knob animates and the blocks turn into balls first (the real page is hidden)...
     expect(screen.getByRole('switch')).toHaveClass('go')
-    expect(html).toHaveClass('dimension-surge')
+    expect(html).toHaveClass('morphing')
     // ...then night arrives and is remembered
     await waitFor(() => expect(html).toHaveClass('dark'))
     expect(localStorage.getItem('theme')).toBe('dark')
     expect(screen.getByRole('switch', { name: 'Switch to day dimension' })).toHaveAttribute('aria-checked', 'true')
-    await waitFor(() => expect(html).not.toHaveClass('dimension-surge'))
+    await waitFor(() => expect(html).not.toHaveClass('morphing')) // the page shows again
+    await waitFor(() => expect(document.querySelector('.morph-layer')).toBeNull()) // and the ghosts fade away
     await waitFor(() => expect(html).not.toHaveClass('theme-transition')) // the colour fade is dropped again
 
     await user.click(screen.getByRole('switch'))

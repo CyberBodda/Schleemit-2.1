@@ -134,6 +134,7 @@ export function DriftHome({ communities, now, onOpenPortal }: DriftHomeProps) {
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-start gap-6 px-6 pb-[120px] pt-7">
         <main className="flex min-w-0 flex-[999_1_640px] flex-col gap-7">
           <section
+            data-morph
             aria-label="Today's portal prompt"
             className="flex flex-wrap items-center gap-[18px] rounded-3xl bg-[#2a1650] px-[22px] py-5 text-white shadow-[0_20px_50px_-24px_rgba(90,20,120,.6)]"
           >
@@ -210,7 +211,7 @@ export function DriftHome({ communities, now, onOpenPortal }: DriftHomeProps) {
 
       {/* The composer stays at the bottom of the screen while you browse */}
       <form onSubmit={handleCompose} className="pointer-events-none sticky bottom-5 flex justify-center px-4">
-        <label className="pointer-events-auto flex w-[min(680px,100%)] items-center gap-3 rounded-full bg-[rgba(42,22,80,.92)] py-2 pl-4 pr-2 shadow-[0_20px_50px_-16px_rgba(60,10,90,.7)] backdrop-blur-md">
+        <label data-morph className="pointer-events-auto flex w-[min(680px,100%)] items-center gap-3 rounded-full bg-[rgba(42,22,80,.92)] py-2 pl-4 pr-2 shadow-[0_20px_50px_-16px_rgba(60,10,90,.7)] backdrop-blur-md">
           <span className="sr-only">Open a portal</span>
           <input
             value={draft}
