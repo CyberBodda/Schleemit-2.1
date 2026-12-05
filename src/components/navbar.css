@@ -1,0 +1,287 @@
+/* The navbar from the design handoff (navbar/navbar.html). Day is frosted glass; night is
+   flat colour with 2.5-3px near-black outlines and hard offset shadows.
+   Everything reads CSS variables: .navbar holds day, .dark .navbar holds night. */
+
+.navbar {
+  --bar-bg: rgba(255, 255, 255, .72);
+  --bar-border: rgba(216, 198, 251, .9);
+  --bar-shadow: 0 10px 30px -14px rgba(160, 60, 200, .35);
+  --ink: #2a1650;
+  --ink-2: #6b5c99;
+  --brand: #9a22bd; /* "schleem" */
+  --brand-2: #e8590c; /* "it" */
+  --field-bg: #ffffff;
+  --field-border: #e2d2ff;
+  --field-focus: #ff9be3;
+  --ghost-border: #b02fd0;
+  --ghost-ink: #9a22bd;
+  --ghost-hover: #f6ecff;
+  --cta-bg: linear-gradient(135deg, #ff9be3 0%, #ffb8e6 55%, #ffd6c4 100%);
+  --cta-ink: #2a1650;
+  --cta-glow: 0 8px 22px -8px rgba(255, 79, 216, .6);
+  --icon-bg: #f6ecff;
+  --icon-ink: #6b3fa0;
+}
+.dark .navbar {
+  --bar-bg: #141b3d;
+  --bar-border: #05070f;
+  --bar-shadow: none;
+  --ink: #05070f;
+  --ink-2: #3a4470;
+  --brand: #a6e22e;
+  --brand-2: #ff8ad8;
+  --field-bg: #f2f7e9;
+  --field-border: #05070f;
+  --field-focus: #a6e22e;
+  --ghost-border: #05070f;
+  --ghost-ink: #f2f7e9;
+  --ghost-hover: #2a3870;
+  --cta-bg: #a6e22e;
+  --cta-ink: #05070f;
+  --cta-glow: 3px 3px 0 #05070f;
+  --icon-bg: #1f2a55;
+  --icon-ink: #f2f7e9;
+}
+.dark .navbar { border-bottom-width: 3px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dark .navbar .search { border-width: 2.5px; box-shadow: 3px 3px 0 #05070f; }
+.dark .navbar .ghost { background: #1f2a55; border-width: 2.5px; box-shadow: 3px 3px 0 #05070f; }
+.dark .navbar .cta { border: 2.5px solid #05070f; }
+.dark .navbar .icon-btn { border: 2.5px solid #05070f; box-shadow: 3px 3px 0 #05070f; }
+.dark .navbar .wordmark { text-shadow: 2px 2px 0 #05070f; }
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 76px;
+  padding: 0 24px;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--bar-border);
+  box-shadow: var(--bar-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  transition: background .4s, border-color .4s;
+}
+
+.navbar .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.navbar .logo svg { width: 60px; height: 60px; overflow: visible; }
+.navbar .wordmark {
+  font-family: "Bowlby One", "Arial Black", sans-serif;
+  font-size: 25px;
+  letter-spacing: .3px;
+  line-height: 1;
+  color: var(--brand);
+}
+.navbar .wordmark .it { color: var(--brand-2); }
+
+.navbar .search {
+  flex: 1;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 8px 0 18px;
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 999px;
+  color: var(--ink-2);
+  transition: border-color .2s, box-shadow .2s;
+}
+.navbar .search:focus-within {
+  border-color: var(--field-focus);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--field-focus) 22%, transparent);
+}
+.dark .navbar .search:focus-within { box-shadow: 3px 3px 0 #05070f, 0 0 0 3px var(--field-focus); }
+.navbar .search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+.navbar .search input::placeholder { color: var(--ink-2); }
+.navbar .kbd {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--field-border);
+  color: var(--ink-2);
+}
+
+.navbar .actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.navbar .btn {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform .15s, background .2s, box-shadow .2s;
+}
+.navbar .btn:active { transform: scale(.97); }
+.navbar .ghost { border: 1.5px solid var(--ghost-border); background: none; color: var(--ghost-ink); }
+.navbar .ghost:hover { background: var(--ghost-hover); }
+.navbar .cta { border: 0; background: var(--cta-bg); color: var(--cta-ink); box-shadow: var(--cta-glow); }
+.navbar .cta:hover { transform: translateY(-1px); }
+.navbar .profile-link {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dark .navbar .profile-link { color: #f2f7e9; }
+.navbar .profile-link:hover { text-decoration: underline; }
+.navbar .icon-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--field-border);
+  background: var(--icon-bg);
+  color: var(--icon-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform .3s;
+}
+.navbar .icon-btn:hover { transform: rotate(-18deg); }
+.navbar .search-mini { display: none; }
+.navbar .calm-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ghost-border); }
+.dark .navbar .calm-btn[aria-pressed="true"] { background: #a6e22e; color: #05070f; }
+.navbar :focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+.navbar .sr-only { position: absolute; left: -9999px; }
+
+/* ---------- The dimension shift switch (INSTRUCTIONS.txt section 6) ---------- */
+.navbar .shift { position: relative; flex: none; width: 72px; height: 40px; padding: 0; border-radius: 999px; cursor: pointer; }
+.navbar .shift { border: 1px solid rgba(255,255,255,.95); background: linear-gradient(90deg,#fff1b8,#ffc0e6 60%,#e9d5ff); box-shadow: inset 0 2px 6px rgba(160,60,200,.25), 0 6px 16px -8px rgba(200,40,170,.6); }
+.dark .navbar .shift { border: 2.5px solid #05070f; background: #0b1026; box-shadow: 3px 3px 0 #05070f; }
+.navbar .knob { position: absolute; top: 50%; left: 3px; width: 32px; height: 32px; line-height: 0; transform: translateY(-50%); transition: transform .5s cubic-bezier(.6,0,.2,1); }
+.dark .navbar .knob { left: auto; right: 2px; }
+.navbar .knob svg { display: block; animation: knobspin 9s linear infinite; }
+.navbar .shift.go .knob { transform: translate(32px, -50%) rotate(540deg); }
+.dark .navbar .shift.go .knob { transform: translate(-32px, -50%) rotate(-540deg); }
+@keyframes knobspin { to { transform: rotate(360deg); } }
+/* the page-wide colour surge while the shift plays */
+html { transition: filter .45s; }
+html.dimension-surge { filter: saturate(1.6) brightness(1.15) hue-rotate(40deg); }
+
+@media (max-width: 760px) {
+  .navbar { gap: 10px; padding: 0 14px; height: 68px; }
+  .navbar .search { display: none; }
+  .navbar .search-mini { display: grid; }
+  .navbar .ghost, .navbar .profile-link { display: none; }
+  .navbar .logo svg { width: 50px; height: 50px; }
+  .navbar .wordmark { font-size: 21px; }
+  .navbar .btn { padding: 0 16px; font-size: 14px; }
+  .navbar .shift { width: 64px; height: 36px; }
+  .navbar .knob { width: 28px; height: 28px; }
+  .navbar .knob svg { width: 28px; height: 28px; }
+  .navbar .shift.go .knob { transform: translate(28px, -50%) rotate(540deg); }
+  .dark .navbar .shift.go .knob { transform: translate(-28px, -50%) rotate(-540deg); }
+  /* the magnifier opens the search as a bar under the navbar */
+  .navbar.search-open { height: auto; flex-wrap: wrap; padding-bottom: 12px; min-height: 68px; }
+  .navbar.search-open .search { display: flex; order: 3; flex: 1 0 100%; max-width: none; }
+}
+@media (max-width: 480px) {
+  .navbar { gap: 6px; padding: 0 10px; }
+  .navbar .logo { gap: 4px; }
+  .navbar .logo svg { width: 42px; height: 42px; }
+  .navbar .wordmark { font-size: 17px; }
+  .navbar .icon-btn { width: 40px; height: 40px; }
+  .navbar .btn { height: 40px; padding: 0 12px; }
+  .navbar .actions { gap: 6px; }
+  .navbar .cta-long { display: none; }
+  .navbar .calm-btn { display: none; } /* no room on a phone: calm turns on by itself if needed */
+}
+
+/* ---------- Logo animation ---------- */
+.logo .swirl { animation: swirl 2.4s linear infinite; }
+.logo .swirl.rev { animation-duration: 3.6s; animation-direction: reverse; }
+@keyframes swirl { to { stroke-dashoffset: -60; } }
+.logo .spark { animation: twinkle 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.logo .spark:nth-of-type(2) { animation-delay: -.9s; }
+.logo .spark:nth-of-type(3) { animation-delay: -1.7s; }
+@keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+
+.schleem { transform-box: view-box; transform-origin: 32px 52px; animation: bob 3.2s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(1.2px) scale(1.03, .97); } }
+.antenna { transform-box: view-box; animation: sway 2.6s ease-in-out infinite; }
+.antenna.l { transform-origin: 25px 22px; }
+.antenna.r { transform-origin: 39px 22px; animation-delay: -1.3s; }
+@keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(7deg); } }
+.lid { transform-box: view-box; transform-origin: 32px 26px; transform: scaleY(0); animation: blink 5s infinite; }
+@keyframes blink { 0%, 91%, 100% { transform: scaleY(0); } 94% { transform: scaleY(1); } }
+.glimmer { animation: float 3.6s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
+.glimmer .lid { transform-origin: 32px 28px; }
+.shock { opacity: 0; }
+.rim-flash { opacity: 0; }
+
+/* hover: startled, slurped into the portal, then pops back out (it never stays gone) */
+.logo:hover .schleem, .logo:focus-visible .schleem { animation: slurp 2.2s cubic-bezier(.5, 0, .3, 1) 1; }
+.logo:hover .shock, .logo:focus-visible .shock { animation: shockOn 2.2s linear 1; }
+.logo:hover .calm, .logo:focus-visible .calm { animation: shockOff 2.2s linear 1; }
+.logo:hover .rim-flash, .logo:focus-visible .rim-flash { animation: flash 2.2s ease-out 1; }
+.logo:hover .antenna, .logo:focus-visible .antenna { animation: jiggle .14s linear 4; }
+@keyframes slurp {
+  0% { transform: translateY(0) scale(1, 1); }
+  8% { transform: translateY(-3px) scale(.94, 1.1); }
+  16%, 24% { transform: translateY(-2px) scale(1.04, .98) rotate(0); }
+  20% { transform: translateY(-2px) scale(1.04, .98) rotate(-4deg); }
+  28% { transform: translateY(-1px) scale(1.04, .98) rotate(4deg); }
+  50% { transform: translateY(34px) scale(.55, 1.35) rotate(0); }
+  66% { transform: translateY(34px) scale(.55, 1.35); }
+  80% { transform: translateY(-7px) scale(.88, 1.18); }
+  90% { transform: translateY(1px) scale(1.1, .9); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes shockOn { 0%, 6% { opacity: 0; } 8%, 46% { opacity: 1; } 48%, 100% { opacity: 0; } }
+@keyframes shockOff { 0%, 6% { opacity: 1; } 8%, 46% { opacity: 0; } 48%, 100% { opacity: 1; } }
+@keyframes flash { 0%, 45% { opacity: 0; } 52% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes jiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo *, .logo:hover * { animation: none !important; }
+  .lid { transform: scaleY(0); }
+}
+
+/* The day and night logos are different drawings, so they cross-fade in */
+.navbar .logo svg { animation: logo-in .45s ease-out; }
+@keyframes logo-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+
+/* While the dimension changes, colours fade instead of snapping (useDimension adds this class briefly) */
+.theme-transition, .theme-transition *, .theme-transition *::before, .theme-transition *::after {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease,
+    fill .35s ease, stroke .35s ease, box-shadow .35s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-transition, .theme-transition * { transition: none !important; }
+  .navbar .logo svg { animation: none; }
+  html { transition: none; }
+}

@@ -39,14 +39,14 @@ export function Postcard({
   return (
     <article
       onClick={onPostClick}
-      className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300 hover:bg-neutral-50"
+      className="card card-lift cursor-pointer p-4"
     >
       {/* Metadata row */}
       <div className="mb-2 flex flex-wrap items-center gap-x-1.5 text-xs text-neutral-500">
         <span className="font-semibold text-neutral-900">sch/{subreddit}</span>
         <span>•</span>
         <span>
-          Posted by <UserLink username={author} />
+          opened by <UserLink username={author} />
         </span>
         <span>•</span>
         <span>{timeAgo}</span>
@@ -58,7 +58,15 @@ export function Postcard({
             stopped from reaching the card, which would navigate a second time. */}
         <Link
           to={postPath}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            // A plain click does what the card does (the night reader opens the portal beside
+            // the feed). Ctrl/Cmd/middle clicks keep the browser's "open in a new tab".
+            if (onPostClick && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+              e.preventDefault()
+              onPostClick()
+            }
+          }}
           className="hover:underline"
         >
           {title}
@@ -75,7 +83,7 @@ export function Postcard({
           className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 transition hover:bg-neutral-200"
         >
           <span>💬</span>
-          <span>{commentCount} {commentCount === 1 ? 'Comment' : 'Comments'}</span>
+          <span>{commentCount} {commentCount === 1 ? 'reply' : 'replies'}</span>
         </button>
       </div>
     </article>

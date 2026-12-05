@@ -12,11 +12,14 @@ import { messageCard } from './styles.ts'
 
 interface PostPageProps {
   now: number
+  // Set when the page sits inside another layout (the night reader); otherwise it comes from the address
+  postId?: string
 }
 
-export function PostPage({ now }: PostPageProps) {
+export function PostPage({ now, postId: openId }: PostPageProps) {
   // The route is "/posts/:postId", so the :postId part of the address lands here
-  const { postId = '' } = useParams()
+  const params = useParams()
+  const postId = openId ?? params.postId ?? ''
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user } = useAuth()

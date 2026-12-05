@@ -74,17 +74,17 @@ export function PostDetail({
     <section className="space-y-4">
       <Link
         to="/"
-        className="inline-block rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 shadow-xs ring-1 ring-neutral-200 hover:bg-neutral-50"
+        className="inline-block rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-neutral-700 shadow-xs ring-1 ring-neutral-200 hover:bg-neutral-50"
       >
         ← Back to feed
       </Link>
 
-      <article className="rounded-xl border border-neutral-200 bg-white p-6">
+      <article className="card p-6">
         <div className="mb-2 flex items-center gap-1.5 text-xs text-neutral-500">
           <span className="font-semibold text-neutral-900">sch/{post.subreddit}</span>
           <span>•</span>
           <span>
-            Posted by <UserLink username={post.author} />
+            Opened by <UserLink username={post.author} />
           </span>
           <span>•</span>
           <span>{formatTimeAgo(post.createdAt, now)}</span>
@@ -101,7 +101,7 @@ export function PostDetail({
         <div className="flex items-center gap-3 text-xs font-medium text-neutral-600">
           <VoteButtons score={post.score} userVote={post.userVote} onVote={onVote} />
           <span>
-            💬 {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+            💬 {post.commentCount} {post.commentCount === 1 ? 'reply' : 'replies'}
           </span>
         </div>
 
@@ -156,7 +156,7 @@ export function PostDetail({
       </article>
 
       {/* Add top-level comment */}
-      <div className="rounded-xl border border-neutral-200 bg-white p-6">
+      <div className="card p-6">
         {isLoggedIn ? (
           <form onSubmit={handleSubmit} className="mb-6 space-y-2">
             <textarea
@@ -192,14 +192,14 @@ export function PostDetail({
 
         {/* Comments thread */}
         {commentsState === 'loading' ? (
-          <p className="text-center text-sm text-neutral-500">Loading comments…</p>
+          <p className="text-center text-sm text-neutral-500">Loading replies…</p>
         ) : commentsState === 'error' ? (
           <p role="alert" className="text-center text-sm text-red-600">
-            Could not load the comments.
+            Could not load the replies.
           </p>
         ) : comments.length === 0 ? (
           <p className="text-center text-sm text-neutral-500">
-            No comments yet. Be the first to share your thoughts!
+            No replies yet. Be the first to drop one into the portal!
           </p>
         ) : (
           <CommentThread

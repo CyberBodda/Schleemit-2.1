@@ -28,7 +28,7 @@ export function CreateCommunityPage() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto w-full max-w-md space-y-4 rounded-xl border border-neutral-200 bg-white p-6"
+      className="mx-auto w-full max-w-md space-y-4 card p-6"
     >
       <h1 className="text-lg font-bold text-neutral-900">Create a community</h1>
 

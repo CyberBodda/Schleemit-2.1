@@ -68,7 +68,7 @@ export function FeedColumn({
     <section className="space-y-4">
       {/* Sort bar */}
       {showSort && (
-        <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2">
+        <div className="flex items-center gap-2 card p-2">
           {SORT_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -137,7 +137,7 @@ export function FeedColumn({
                 type="button"
                 onClick={onLoadMore}
                 disabled={isLoadingMore}
-                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-60"
+                className="rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-60"
               >
                 {isLoadingMore
                   ? "Loading…"

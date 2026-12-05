@@ -72,7 +72,7 @@ function EditPostForm({ post }: { post: Post }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6"
+      className="space-y-4 card p-6"
     >
       <div>
         <h1 className="text-lg font-bold text-neutral-900">Edit post</h1>

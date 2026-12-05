@@ -14,6 +14,11 @@ import { PostPage } from './components/PostPage.tsx'
 import { ProfilePage } from './components/ProfilePage.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
+import { DriftHome } from './components/DriftHome.tsx'
+import { PortalReader } from './components/PortalReader.tsx'
+import { Sky } from './components/Sky.tsx'
+import { useDimension } from './dimension/dimension-context.ts'
+import { useMediaQuery } from './hooks/useMediaQuery.ts'
 import { useCommunities } from './hooks/useCommunities.ts'
 import { useDebouncedValue } from './hooks/useDebouncedValue.ts'
 import { useFeed } from './hooks/useFeed.ts'
@@ -25,7 +30,7 @@ import './index.css'
 // Shown for any address we have no page for
 function NotFound() {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+    <div className="card p-8 text-center text-sm text-neutral-500">
       <p className="mb-3">There is nothing at this address.</p>
       <Link to="/" className="font-semibold text-orange-700 hover:underline">
         ← Back to feed
@@ -40,6 +45,8 @@ function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
+  const { dimension } = useDimension()
+  const isWide = useMediaQuery('(min-width: 1024px)')
 
   // Sending a new post to the API
   const createPostMutation = useMutation({
@@ -55,6 +62,11 @@ function App() {
   const communitiesQuery = useCommunities()
   const communities = useMemo(() => communitiesQuery.data ?? [], [communitiesQuery.data])
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  // Text typed in the home composer, and a counter so each opening starts a fresh form
+  const [draftTitle, setDraftTitle] = useState('')
+  const [modalOpenings, setModalOpenings] = useState(0)
+  // The portal open on the right of the night reader (null: the first one in the feed)
+  const [readerPick, setReaderPick] = useState<string | null>(null)
   const toggleVote = usePostVoting()
   // The current time, refreshed every minute
   const now = useNow()
@@ -79,16 +91,19 @@ function App() {
 
   // Posting needs an account. Anyone else is sent to log in and then brought back.
   // (The server checks this too: this is only the friendly version.)
-  const openCreateModal = () => {
+  const openCreateModal = (title = '') => {
     if (!user) {
       navigate('/login', { state: { from: location.pathname } })
       return
     }
+    setDraftTitle(title)
+    setModalOpenings((n) => n + 1)
     setIsCreateModalOpen(true)
   }
 
-  // The same feed is shown on the home page and inside each community page
-  const feed = (
+  // The same feed is shown on the home page and inside each community page.
+  // `open` says what clicking a portal does: go to its page, or open it in the reader.
+  const buildFeed = (open: (postId: string) => void) => (
     <FeedColumn
       posts={posts}
       now={now}
@@ -107,13 +122,39 @@ function App() {
       onVote={toggleVote}
       sortBy={sortBy}
       onSortChange={setSortBy}
-      onPostClick={(id) => navigate(`/posts/${id}`)}
+      onPostClick={open}
       onCommentClick={(id) => navigate(`/posts/${id}`)}
     />
   )
+  const feed = buildFeed((id) => navigate(`/posts/${id}`))
+
+  // Which home layout: Drift by day, the Portal Reader at night (wide screens). Searching, or a
+  // narrow night screen, shows the plain feed instead.
+  const onHome = location.pathname === '/' && search === ''
+  const homeLayout = !onHome ? null : dimension === 'day' ? 'drift' : isWide ? 'reader' : null
+
+  const routes = (
+    <Routes>
+      <Route path="/" element={feed} />
+      {/* The plain, paged feed: the "See all" destination in every dimension */}
+      <Route path="/feed" element={feed} />
+      <Route path="/c/:name" element={<CommunityPage name={selectedSubreddit ?? ''}>{feed}</CommunityPage>} />
+      <Route path="/u/:username" element={<ProfilePage now={now} />} />
+      <Route path="/posts/:postId" element={<PostPage now={now} />} />
+      {/* Pages inside RequireAuth are for logged-in users only */}
+      <Route element={<RequireAuth />}>
+        <Route path="/posts/:postId/edit" element={<EditPostPage />} />
+        <Route path="/communities/new" element={<CreateCommunityPage />} />
+      </Route>
+      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route path="/signup" element={<AuthPage mode="signup" />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
 
   return (
-    <div className="min-h-screen bg-neutral-100">
+    <div className="min-h-screen">
+      <Sky />
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -121,50 +162,37 @@ function App() {
           setSearchQuery('')
           navigate('/')
         }}
-        onCreateClick={openCreateModal}
+        onCreateClick={() => openCreateModal()}
       />
 
-      <main className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
-        <div>
+      {homeLayout === 'drift' ? (
+        <DriftHome communities={communities} now={now} onOpenPortal={openCreateModal} />
+      ) : homeLayout === 'reader' ? (
+        <PortalReader
+          communities={communities}
+          now={now}
+          feed={buildFeed(setReaderPick)}
+          openId={readerPick ?? posts[0]?.id ?? null}
+        />
+      ) : (
+        <main className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
           {/* The address decides which page shows here. The header, sidebar and
               all our state stay put while this part changes. */}
-          <Routes>
-            <Route path="/" element={feed} />
-            <Route
-              path="/c/:name"
-              element={<CommunityPage name={selectedSubreddit ?? ''}>{feed}</CommunityPage>}
-            />
-            <Route path="/u/:username" element={<ProfilePage now={now} />} />
-            <Route
-              path="/posts/:postId"
-              element={
-                <PostPage
-                  now={now}
-                />
-              }
-            />
-            {/* Pages inside RequireAuth are for logged-in users only */}
-            <Route element={<RequireAuth />}>
-              <Route path="/posts/:postId/edit" element={<EditPostPage />} />
-              <Route path="/communities/new" element={<CreateCommunityPage />} />
-            </Route>
-            <Route path="/login" element={<AuthPage mode="login" />} />
-            <Route path="/signup" element={<AuthPage mode="signup" />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
-
-        <Sidebar
-          communities={communities}
-          activeCommunity={selectedSubreddit}
-          onCreateClick={openCreateModal}
-        />
-      </main>
+          <div>{routes}</div>
+          <Sidebar
+            communities={communities}
+            activeCommunity={selectedSubreddit}
+            onCreateClick={() => openCreateModal()}
+          />
+        </main>
+      )}
 
       <CreatePostModal
+        key={modalOpenings}
         isOpen={isCreateModalOpen}
         subreddits={communities.map((c) => c.name)}
         defaultSubreddit={selectedSubreddit}
+        initialTitle={draftTitle}
         onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreatePost}
       />

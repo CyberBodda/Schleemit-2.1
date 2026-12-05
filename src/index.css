@@ -1,1 +1,89 @@
-@import "tailwindcss"
+@import "tailwindcss";
+
+/*
+  The two dimensions (from the design handoff).
+  DAY   = "Midnight Gospel": soft glowing pastels, frosted glass, no outlines.
+  NIGHT = "Rick and Morty":  flat colour, 2.5px near-black outlines, hard offset shadows.
+
+  Night is the class "dark" on <html>. Almost every colour in the app is a Tailwind
+  variable (text-neutral-900 reads --color-neutral-900), so redefining the variables per
+  dimension re-themes every page at once. The neutral scale becomes the dimension's ink and
+  panel colours, and the orange scale becomes its accent.
+*/
+:root {
+  --color-surface: rgba(255, 255, 255, .86); /* cards: frosted white */
+  --color-neutral-50: #faf5ff;
+  --color-neutral-100: #f6ecff;
+  --color-neutral-200: #e7d6ff;
+  --color-neutral-300: #d8c6fb;
+  --color-neutral-400: #9a8cc0;
+  --color-neutral-500: #6b5c99;
+  --color-neutral-600: #5b4b8a;
+  --color-neutral-700: #4a3a78;
+  --color-neutral-800: #3a2467;
+  --color-neutral-900: #2a1650;
+  --color-orange-50: #f6ecff;
+  --color-orange-500: #ff4fd8;
+  --color-orange-600: #b02fd0; /* buttons */
+  --color-orange-700: #9a22bd; /* links, hover */
+}
+.dark {
+  color-scheme: dark; /* dark scrollbars and form controls */
+  --color-surface: #1f2a55; /* cards: solid panel */
+  --color-neutral-50: #2a3870;
+  --color-neutral-100: #2a3870;
+  --color-neutral-200: #34417a;
+  --color-neutral-300: #3a4470;
+  --color-neutral-400: #8c97c8;
+  --color-neutral-500: #b9c3e8;
+  --color-neutral-600: #b9c3e8;
+  --color-neutral-700: #d7def5;
+  --color-neutral-800: #e8eef8;
+  --color-neutral-900: #f2f7e9;
+  --color-orange-50: #2a3870;
+  --color-orange-500: #a6e22e;
+  --color-orange-600: #a6e22e; /* lime buttons */
+  --color-orange-700: #c6ff5e; /* links, hover */
+  --color-red-600: #ff8a8a;
+}
+
+/* The page colour shows only until the sky has been drawn */
+html { background: #e83fb8; }
+html.dark { background: #040a18; }
+body { margin: 0; background: transparent; }
+
+/* ---------- The sky: one fixed canvas behind everything ---------- */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.sky-canvas {
+  position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; height: 100lvh;
+  display: block; opacity: 0; transition: opacity 1.2s ease;
+}
+.sky-canvas.ready { opacity: 1; }
+
+/* ---------- Cards ---------- */
+.card {
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 24px;
+  background: var(--color-surface);
+  transition: transform .2s, box-shadow .15s;
+}
+.card-lift:hover { transform: translateY(-2px); }
+.dark .card {
+  border: 2.5px solid #05070f;
+  border-radius: 22px;
+  box-shadow: 4px 4px 0 #05070f;
+  transition: transform .15s, box-shadow .15s;
+}
+.dark .card-lift:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #05070f; }
+
+/* ---------- Night: outlines instead of soft borders ---------- */
+.dark .border-neutral-200,
+.dark .border-neutral-300,
+.dark .ring-neutral-200,
+.dark .ring-neutral-300 { border-color: #05070f; --tw-ring-color: #05070f; }
+.dark .bg-orange-600 { color: #05070f; box-shadow: 3px 3px 0 #05070f; outline: 2.5px solid #05070f; outline-offset: -2.5px; }
+.dark a { transition: color .15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .sky-canvas { transition: none; }
+}

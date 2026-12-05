@@ -60,7 +60,7 @@ export function CommunityPage({ name, children }: { name: string; children: Reac
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-neutral-200 bg-white p-5">
+      <div className="card p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-neutral-900">sch/{community.name}</h1>

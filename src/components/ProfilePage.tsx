@@ -40,7 +40,7 @@ function CommentsTab({ username, now }: { username: string; now: number }) {
       {comments.map((c) => (
         <article
           key={c.id}
-          className="rounded-xl border border-neutral-200 bg-white p-4"
+          className="card p-4"
         >
           <p className="mb-2 text-xs text-neutral-500">
             Commented on{" "}
@@ -79,7 +79,7 @@ function CommentsTab({ username, now }: { username: string; now: number }) {
             type="button"
             onClick={() => void query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
-            className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-60"
+            className="rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-60"
           >
             {query.isFetchingNextPage ? "Loading…" : "Load more"}
           </button>
@@ -135,7 +135,7 @@ export function ProfilePage({ now }: { now: number }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-neutral-200 bg-white p-5">
+      <div className="card p-5">
         <h1 className="text-xl font-bold text-neutral-900">
           u/{profile.data.username}
         </h1>
@@ -150,7 +150,7 @@ export function ProfilePage({ now }: { now: number }) {
       </div>
 
       <div
-        className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2"
+        className="flex items-center gap-2 card p-2"
         role="tablist"
       >
         <button
