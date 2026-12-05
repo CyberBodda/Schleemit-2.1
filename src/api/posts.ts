@@ -27,3 +27,13 @@ export async function createPost(post: NewPost): Promise<Post> {
   }
   return res.json()
 }
+
+// Thrown when the server says a post doesn't exist (404)
+export class NotFoundError extends Error {}
+
+export async function fetchPost(id: string): Promise<Post> {
+  const res = await fetch(`/api/posts/${encodeURIComponent(id)}`)
+  if (res.status === 404) throw new NotFoundError('That post does not exist')
+  if (!res.ok) throw new Error(`Could not load the post (error ${res.status})`)
+  return res.json()
+}

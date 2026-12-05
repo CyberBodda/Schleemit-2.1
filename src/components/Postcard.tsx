@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { Link } from 'react-router'
 import type { Vote } from '../types/schleemit.ts'
 import { scoreWithVote } from '../utils/votes.ts'
 
@@ -11,6 +12,7 @@ interface PostcardProps {
   onVote: (direction: Vote) => void
   commentCount: number
   timeAgo: string
+  postPath: string
   onPostClick?: () => void
   onCommentClick?: () => void
 }
@@ -24,6 +26,7 @@ export function Postcard({
   onVote,
   commentCount,
   timeAgo,
+  postPath,
   onPostClick,
   onCommentClick,
 }: PostcardProps) {
@@ -67,7 +70,15 @@ export function Postcard({
 
       {/* Post title */}
       <h2 className="mb-3 text-lg font-semibold leading-snug text-neutral-900">
-        {title}
+        {/* A real link, so it can be opened in a new tab or copied. The click is
+            stopped from reaching the card, which would navigate a second time. */}
+        <Link
+          to={postPath}
+          onClick={(e) => e.stopPropagation()}
+          className="hover:underline"
+        >
+          {title}
+        </Link>
       </h2>
 
       {/* Action bar */}

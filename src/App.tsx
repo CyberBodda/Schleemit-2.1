@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, Route, Routes, useNavigate } from 'react-router'
 import { createPost, fetchPosts, type NewPost } from './api/posts.ts'
 import { CreatePostModal } from './components/CreatePostModal.tsx'
 import { FeedColumn } from './components/FeedColumn.tsx'
 import { Header } from './components/Header.tsx'
-import { PostDetail } from './components/PostDetails.tsx'
+import { PostPage } from './components/PostPage.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
 import { MOCK_COMMENTS, SUBREDDITS } from './data/mockData.ts'
 import { useNow } from './hooks/useNow.ts'
 import type { Comment, SortOption, Vote } from './types/schleemit.ts'
+import { countComments } from './utils/comments.ts'
 import './index.css'
 
 function addReplyRecursive(
@@ -27,14 +29,22 @@ function addReplyRecursive(
   })
 }
 
-// Comments still live in the browser, so we count them here.
-// In Milestone 4 the server will send the count.
-function countComments(comments: Comment[]): number {
-  return comments.reduce((total, c) => total + 1 + countComments(c.replies ?? []), 0)
+// Shown for any address we have no page for
+function NotFound() {
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+      <p className="mb-3">There is nothing at this address.</p>
+      <Link to="/" className="font-semibold text-orange-700 hover:underline">
+        ← Back to feed
+      </Link>
+    </div>
+  )
 }
 
 function App() {
   const queryClient = useQueryClient()
+  // navigate('/posts/abc') changes the address and shows that page, without a reload
+  const navigate = useNavigate()
 
   // Ask the API for the posts. TanStack Query runs fetchPosts, keeps the answer
   // in a cache under the key ['posts'], and tracks loading and error for us.
@@ -52,7 +62,6 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('hot')
   const [selectedSubreddit, setSelectedSubreddit] = useState<string | null>(null)
-  const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   // The current user's votes, keyed by post id, e.g. { 'seed-post-1': 'up' }
   const [votes, setVotes] = useState<Record<string, Vote | null>>({})
@@ -90,8 +99,6 @@ function App() {
     })
   }, [posts, searchQuery, sortBy, selectedSubreddit, now])
 
-  const selectedPost = posts.find((p) => p.id === selectedPostId) ?? null
-
   const handleVote = (postId: string, direction: Vote) => {
     setVotes((prev) => ({
       ...prev,
@@ -104,12 +111,10 @@ function App() {
   // if the server says no
   const handleCreatePost = async (post: NewPost) => {
     await createPostMutation.mutateAsync(post)
-    setSelectedPostId(null)
+    navigate('/')
   }
 
-  const handleAddComment = (body: string, parentId?: string) => {
-    if (!selectedPostId) return
-
+  const handleAddComment = (postId: string, body: string, parentId?: string) => {
     const newComment: Comment = {
       id: crypto.randomUUID(),
       author: 'you',
@@ -119,11 +124,11 @@ function App() {
     }
 
     setCommentsByPostId((prev) => {
-      const existing = prev[selectedPostId] ?? []
+      const existing = prev[postId] ?? []
       const updated = parentId
         ? addReplyRecursive(existing, parentId, newComment)
         : [newComment, ...existing]
-      return { ...prev, [selectedPostId]: updated }
+      return { ...prev, [postId]: updated }
     })
   }
 
@@ -135,40 +140,52 @@ function App() {
         onLogoClick={() => {
           setSearchQuery('')
           setSelectedSubreddit(null)
-          setSelectedPostId(null)
+          navigate('/')
         }}
         onCreateClick={() => setIsCreateModalOpen(true)}
       />
 
       <main className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
         <div>
-          {selectedPost ? (
-            <PostDetail
-              post={selectedPost}
-              now={now}
-              userVote={votes[selectedPost.id] ?? null}
-              comments={commentsByPostId[selectedPost.id] ?? []}
-              onBack={() => setSelectedPostId(null)}
-              onAddComment={handleAddComment}
-            />
-          ) : (
-            <FeedColumn
-              posts={visiblePosts}
-              now={now}
-              isLoading={postsQuery.isPending}
-              errorMessage={
-                // If a refresh fails we keep showing the posts we already have
-                postsQuery.isError && !postsQuery.data ? postsQuery.error.message : null
+          {/* The address decides which page shows here. The header, sidebar and
+              all our state stay put while this part changes. */}
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <FeedColumn
+                  posts={visiblePosts}
+                  now={now}
+                  isLoading={postsQuery.isPending}
+                  errorMessage={
+                    // If a refresh fails we keep showing the posts we already have
+                    postsQuery.isError && !postsQuery.data
+                      ? postsQuery.error.message
+                      : null
+                  }
+                  onRetry={() => void postsQuery.refetch()}
+                  votes={votes}
+                  onVote={handleVote}
+                  sortBy={sortBy}
+                  onSortChange={setSortBy}
+                  onPostClick={(id) => navigate(`/posts/${id}`)}
+                  onCommentClick={(id) => navigate(`/posts/${id}`)}
+                />
               }
-              onRetry={() => void postsQuery.refetch()}
-              votes={votes}
-              onVote={handleVote}
-              sortBy={sortBy}
-              onSortChange={setSortBy}
-              onPostClick={(id) => setSelectedPostId(id)}
-              onCommentClick={(id) => setSelectedPostId(id)}
             />
-          )}
+            <Route
+              path="/posts/:postId"
+              element={
+                <PostPage
+                  now={now}
+                  votes={votes}
+                  commentsByPostId={commentsByPostId}
+                  onAddComment={handleAddComment}
+                />
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </div>
 
         <Sidebar
@@ -176,7 +193,7 @@ function App() {
           selectedSubreddit={selectedSubreddit}
           onSelectSubreddit={(sub) => {
             setSelectedSubreddit(sub)
-            setSelectedPostId(null)
+            navigate('/')
           }}
           onCreateClick={() => setIsCreateModalOpen(true)}
         />

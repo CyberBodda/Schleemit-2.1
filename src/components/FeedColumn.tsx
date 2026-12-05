@@ -85,6 +85,7 @@ export function FeedColumn({
               score={post.score}
               userVote={votes[post.id] ?? null}
               onVote={(direction) => onVote(post.id, direction)}
+              postPath={`/posts/${post.id}`}
               commentCount={post.commentCount}
               timeAgo={formatTimeAgo(post.createdAt, now)}
               onPostClick={() => onPostClick?.(post.id)}

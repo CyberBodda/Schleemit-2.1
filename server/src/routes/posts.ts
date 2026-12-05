@@ -42,6 +42,19 @@ postsRouter.get('/', async (_req, res) => {
   res.json(posts.map(toApiPost))
 })
 
+// GET /posts/:id: one post. The :id part of the address arrives in req.params.
+postsRouter.get('/:id', async (req, res) => {
+  const post = await prisma.post.findUnique({
+    where: { id: req.params.id },
+    include: withNames,
+  })
+  if (!post) {
+    res.status(404).json({ error: 'Post not found' })
+    return
+  }
+  res.json(toApiPost(post))
+})
+
 // POST /posts: create a post
 postsRouter.post('/', async (req, res) => {
   const result = createPostSchema.safeParse(req.body)

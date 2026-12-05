@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import type { Comment, Post, Vote } from '../types/schleemit.ts'
 import { formatTimeAgo } from '../utils/time.ts'
 import { scoreWithVote } from '../utils/votes.ts'
@@ -8,7 +9,6 @@ interface PostDetailProps {
   now: number
   userVote: Vote | null
   comments: Comment[]
-  onBack: () => void
   onAddComment: (body: string, parentId?: string) => void
 }
 
@@ -84,7 +84,6 @@ export function PostDetail({
   now,
   userVote,
   comments,
-  onBack,
   onAddComment,
 }: PostDetailProps) {
   const [newComment, setNewComment] = useState('')
@@ -98,13 +97,12 @@ export function PostDetail({
 
   return (
     <section className="space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 shadow-xs ring-1 ring-neutral-200 hover:bg-neutral-50"
+      <Link
+        to="/"
+        className="inline-block rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 shadow-xs ring-1 ring-neutral-200 hover:bg-neutral-50"
       >
         ← Back to feed
-      </button>
+      </Link>
 
       <article className="rounded-xl border border-neutral-200 bg-white p-6">
         <div className="mb-2 flex items-center gap-1.5 text-xs text-neutral-500">
