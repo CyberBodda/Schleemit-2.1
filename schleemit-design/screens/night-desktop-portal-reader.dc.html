@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>schleemit · Portal Reader</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#0B1026}
+a{color:#A6E22E}a:hover{color:#F5E663}
+.sky{background:#040A18 url(/_blob/01dcde8d722ce936160e3b10950527bc) center top/cover no-repeat fixed}
+.row:hover{transform:translate(-1px,-1px)}
+.pill:hover{background:#2A3870}
+</style>
+</helmet>
+<div class="sky" style="min-height:100vh;color:#F2F7E9;font-family:'Space Grotesk',system-ui,sans-serif">
+
+<header style="display:flex;align-items:center;gap:20px;height:76px;padding:0 24px;background:#141B3D;border-bottom:3px solid #05070F;flex-wrap:wrap">
+<a href="#" aria-label="schleemit home" style="display:flex;align-items:center;gap:8px;text-decoration:none"><svg width="58" height="58" viewBox="-2 -6 68 70" aria-hidden="true">
+<defs>
+<radialGradient id="s1p" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#EFFFE0"/><stop offset=".12" stop-color="#9DFF6B"/><stop offset=".45" stop-color="#18C57A"/><stop offset=".8" stop-color="#06402C"/><stop offset="1" stop-color="#021A12"/></radialGradient>
+<radialGradient id="s1j" cx=".42" cy=".35" r=".7"><stop offset="0" stop-color="#F3E8FF" stop-opacity=".95"/><stop offset=".45" stop-color="#B794FF" stop-opacity=".88"/><stop offset="1" stop-color="#5B21B6" stop-opacity=".82"/></radialGradient>
+<linearGradient id="s1t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C4B5FD"/><stop offset=".6" stop-color="#67FFB5"/><stop offset="1" stop-color="#67FFB5" stop-opacity="0"/></linearGradient>
+<clipPath id="s1c"><rect x="-10" y="-20" width="84" height="72"/><ellipse cx="32" cy="52" rx="22" ry="6"/></clipPath>
+<filter id="s1g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- green portal: three bright spiral arms over a deep vortex, spinning, seen in perspective -->
+<ellipse cx="32" cy="52" rx="32" ry="11" fill="rgba(57,255,136,.22)" filter="url(#s1g)"/>
+<g transform="translate(32 52) scale(1 .3)">
+<circle r="27" fill="url(#s1p)"/>
+<g filter="url(#s1g)"><path d="M25.00 0.00L24.05 4.20L22.42 8.07L20.18 11.51L17.45 14.44L14.33 16.78L10.93 18.48L7.38 19.54L3.80 19.94L0.31 19.71L-2.99 18.89L-6.00 17.54L-8.65 15.73L-10.86 13.55L-12.58 11.09L-13.80 8.46L-14.50 5.74L-14.70 3.04L-14.42 0.45L-13.70 -1.95L-12.60 -4.09L-11.19 -5.93L-9.54 -7.40L-7.73 -8.50L-5.84 -9.20L-3.95 -9.53L-2.12 -9.49L-0.43 -9.13L1.07 -8.48L2.34 -7.61L3.35 -6.57L4.08 -5.43L4.52 -4.24L4.69 -3.08L4.61 -2.00L4.31 -1.04L3.84 -0.24L3.24 0.36L2.57 0.75L1.87 0.92L1.21 0.88" fill="none" stroke="#7CFFB2" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/><path d="M-12.40 21.71L-15.58 18.80L-18.13 15.46L-20.01 11.81L-21.19 7.99L-21.68 4.12L-21.47 0.32L-20.63 -3.28L-19.20 -6.59L-17.27 -9.51L-14.92 -11.97L-12.25 -13.92L-9.37 -15.31L-6.38 -16.15L-3.39 -16.43L-0.49 -16.18L2.21 -15.44L4.65 -14.27L6.76 -12.74L8.49 -10.93L9.81 -8.91L10.70 -6.78L11.16 -4.61L11.21 -2.50L10.89 -0.50L10.23 1.30L9.29 2.87L8.14 4.16L6.83 5.14L5.45 5.81L4.04 6.17L2.69 6.23L1.44 6.03L0.35 5.60L-0.56 4.99L-1.24 4.26L-1.70 3.46L-1.92 2.64L-1.92 1.86L-1.73 1.17L-1.37 0.62" fill="none" stroke="#2BE5A0" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/><path d="M-12.47 -21.67L-8.36 -22.94L-4.19 -23.45L-0.09 -23.24L3.80 -22.33L7.39 -20.79L10.56 -18.70L13.25 -16.15L15.38 -13.25L16.93 -10.10L17.86 -6.83L18.20 -3.55L17.95 -0.35L17.16 2.65L15.89 5.37L14.22 7.74L12.21 9.70L9.97 11.22L7.59 12.27L5.15 12.85L2.74 12.96L0.45 12.65L-1.65 11.96L-3.51 10.94L-5.06 9.65L-6.29 8.17L-7.17 6.57L-7.70 4.93L-7.89 3.30L-7.76 1.77L-7.37 0.38L-6.74 -0.82L-5.93 -1.80L-5.01 -2.53L-4.03 -3.00L-3.05 -3.22L-2.13 -3.21L-1.31 -2.99L-0.63 -2.60L-0.14 -2.08L0.16 -1.49" fill="none" stroke="#C6FF5E" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/><path d="M10.95 19.08L7.97 19.99L4.96 20.46L1.99 20.48L-0.90 20.08L-3.63 19.29L-6.16 18.13L-8.44 16.66L-10.43 14.92L-12.10 12.95L-13.44 10.82L-14.42 8.57L-15.04 6.27L-15.32 3.97L-15.25 1.72L-14.87 -0.43L-14.19 -2.44L-13.25 -4.27L-12.09 -5.89L-10.75 -7.27L-9.27 -8.39L-7.69 -9.25L-6.06 -9.83L-4.42 -10.15L-2.82 -10.22L-1.29 -10.04L0.13 -9.65L1.41 -9.07L2.54 -8.32L3.48 -7.45L4.24 -6.49L4.80 -5.47L5.16 -4.43L5.33 -3.40L5.33 -2.42L5.16 -1.51L4.85 -0.70L4.42 -0.01L3.91 0.55L3.34 0.96L2.74 1.23" fill="none" stroke="#0E6B4A" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><path d="M-22.00 0.04L-21.32 -3.00L-20.22 -5.84L-18.77 -8.44L-16.99 -10.74L-14.94 -12.72L-12.69 -14.34L-10.28 -15.59L-7.78 -16.46L-5.24 -16.93L-2.73 -17.03L-0.29 -16.77L2.02 -16.17L4.15 -15.27L6.07 -14.10L7.75 -12.70L9.16 -11.11L10.28 -9.39L11.11 -7.58L11.64 -5.73L11.88 -3.88L11.84 -2.09L11.54 -0.38L11.01 1.20L10.27 2.62L9.36 3.86L8.31 4.90L7.17 5.73L5.97 6.33L4.74 6.72L3.53 6.90L2.37 6.88L1.28 6.68L0.31 6.32L-0.54 5.82L-1.25 5.23L-1.80 4.56L-2.19 3.85L-2.42 3.12L-2.49 2.42L-2.42 1.77" fill="none" stroke="#0E6B4A" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><path d="M11.08 -19.01L13.35 -16.89L15.25 -14.51L16.76 -11.94L17.85 -9.24L18.53 -6.48L18.79 -3.71L18.65 -1.00L18.13 1.60L17.26 4.03L16.08 6.25L14.62 8.22L12.94 9.91L11.09 11.29L9.10 12.36L7.05 13.10L4.97 13.52L2.91 13.62L0.93 13.42L-0.93 12.94L-2.65 12.22L-4.18 11.28L-5.50 10.16L-6.59 8.90L-7.45 7.54L-8.06 6.13L-8.43 4.70L-8.56 3.30L-8.48 1.95L-8.20 0.70L-7.74 -0.44L-7.13 -1.43L-6.41 -2.26L-5.61 -2.92L-4.75 -3.41L-3.88 -3.72L-3.03 -3.85L-2.22 -3.83L-1.48 -3.66L-0.83 -3.37L-0.30 -2.98" fill="none" stroke="#0E6B4A" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="3.2s" repeatCount="indefinite"/></g>
+<circle r="4" fill="#F4FFE8" opacity=".9"><animate attributeName="r" values="3;5;3" dur="1.6s" repeatCount="indefinite"/></circle>
+</g>
+<path d="M5 52a27 8.1 0 0 1 54 0" fill="none" stroke="#3DFFA0" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+<!-- the Glimmer -->
+<g clip-path="url(#s1c)">
+<g class="schleem glimmer" filter="url(#s1g)">
+<path d="M20 37Q23 44 20 50T20 62" fill="none" stroke="url(#s1t)" stroke-width="2" stroke-linecap="round">
+<animate attributeName="d" dur="2.4s" begin="0s" repeatCount="indefinite" values="M20 37Q23 44 20 50T20 62;M20 37Q17 44 20 50T20 62;M20 37Q23 44 20 50T20 62"/></path><path d="M27 37Q24 44 27 50T27 62" fill="none" stroke="url(#s1t)" stroke-width="2" stroke-linecap="round">
+<animate attributeName="d" dur="2.4s" begin="-0.6s" repeatCount="indefinite" values="M27 37Q24 44 27 50T27 62;M27 37Q30 44 27 50T27 62;M27 37Q24 44 27 50T27 62"/></path><path d="M37 37Q40 44 37 50T37 62" fill="none" stroke="url(#s1t)" stroke-width="2" stroke-linecap="round">
+<animate attributeName="d" dur="2.4s" begin="-1.2s" repeatCount="indefinite" values="M37 37Q40 44 37 50T37 62;M37 37Q34 44 37 50T37 62;M37 37Q40 44 37 50T37 62"/></path><path d="M44 37Q41 44 44 50T44 62" fill="none" stroke="url(#s1t)" stroke-width="2" stroke-linecap="round">
+<animate attributeName="d" dur="2.4s" begin="-1.8s" repeatCount="indefinite" values="M44 37Q41 44 44 50T44 62;M44 37Q47 44 44 50T44 62;M44 37Q41 44 44 50T44 62"/></path>
+<path d="M13 37C12 22 21 12 32 12C43 12 52 22 51 37C48 40 45 36.5 42 39.5C39 42 36 37.5 32 40C28 37.5 25 42 22 39.5C19 36.5 16 40 13 37Z" fill="url(#s1j)" stroke="#E9D5FF" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M18 23C20 17 25 14.5 30 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+<circle cx="21" cy="31" r="1.4" fill="#67FFB5"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
+<circle cx="44" cy="30" r="1.2" fill="#67FFB5"><animate attributeName="opacity" values=".3;1;.3" dur="2.4s" repeatCount="indefinite"/></circle>
+<circle cx="32" cy="17.5" r="1.1" fill="#C6FF5E"><animate attributeName="opacity" values=".5;1;.5" dur="1.7s" repeatCount="indefinite"/></circle>
+<circle cx="47" cy="24" r=".9" fill="#7CF5FF"/>
+<g class="calm">
+<circle cx="26.5" cy="28" r="4.6" fill="#0B0626"/><circle cx="37.5" cy="28" r="4.6" fill="#0B0626"/>
+<circle cx="27.3" cy="28.8" r="2.4" fill="#67FFB5"/><circle cx="38.3" cy="28.8" r="2.4" fill="#67FFB5"/>
+<circle cx="28" cy="27.6" r=".9" fill="#fff"/><circle cx="39" cy="27.6" r=".9" fill="#fff"/>
+<path d="M21.6 27.4a4.9 4.9 0 0 1 9.8 0Z M32.6 27.4a4.9 4.9 0 0 1 9.8 0Z" fill="#A78BFA" stroke="#E9D5FF" stroke-width=".8"/>
+<path d="M29.5 34.2Q32 35.8 34.5 34.2" fill="none" stroke="#2E1065" stroke-width="1.4" stroke-linecap="round"/>
+</g>
+</g>
+</g>
+<path d="M5 52a27 8.1 0 0 0 54 0" fill="none" stroke="#3DFFA0" stroke-width="2.8" stroke-linecap="round" filter="url(#s1g)"/>
+<circle class="spark" cx="2" cy="40" r="1.5" fill="#67FFB5"/>
+<circle class="spark" cx="60" cy="33" r="1.3" fill="#C6FF5E"/>
+<circle class="spark" cx="57" cy="7" r="1.6" fill="#B794FF"/>
+</svg>
+<span style="font-family:'Bowlby One',sans-serif;font-size:25px;text-shadow:2px 2px 0 #05070F"><span style="color:#A6E22E">schleem</span><span style="color:#FF8AD8">it</span></span>
+</a>
+<label style="flex:1;min-width:200px;max-width:540px;display:flex;align-items:center;gap:10px;height:46px;padding:0 18px;border-radius:999px;background:#F2F7E9;border:2.5px solid #05070F;color:#3A4470;box-shadow:3px 3px 0 #05070F">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Search schleemit" placeholder="Search across worlds" style="flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#05070F">
+</label>
+<div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+<button role="switch" aria-checked="true" aria-label="Switch to day dimension" title="Shift dimension" style="position:relative;flex:none;padding:0;cursor:pointer;width:72px;height:40px;border-radius:999px;border:2.5px solid #05070F;background:#0B1026;box-shadow:3px 3px 0 #05070F"><span style="position:absolute;top:50%;right:2px;transform:translateY(-50%);display:block;width:32px;height:32px;line-height:0"><svg width="32" height="32" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="#06402C" stroke="#05070F" stroke-width="2.5"></circle><path d="M12.5 0.0 L11.8 2.8 L10.4 5.3 L8.6 7.4 L6.4 8.8 L4.0 9.7 L1.6 10.0 L-0.8 9.7 L-2.9 8.9 L-4.7 7.6 L-6.1 6.1 L-7.0 4.3 L-7.4 2.4 L-7.4 0.6 L-6.9 -1.1 L-6.1 -2.5 L-5.0 -3.7 L-3.8 -4.4 L-2.5 -4.8 L-1.2 -4.9 L-0.0 -4.6 L1.0 -4.1 L1.8 -3.4 L2.2 -2.6 L2.5 -1.8 L2.5 -1.0 L2.3 -0.4 L1.9 0.1 L1.4 0.5" fill="none" stroke="#C6FF5E" stroke-width="2.4" stroke-linecap="round"></path><path d="M-6.2 10.8 L-8.3 8.8 L-9.8 6.4 L-10.7 3.8 L-10.9 1.1 L-10.4 -1.4 L-9.5 -3.6 L-8.0 -5.5 L-6.3 -7.0 L-4.3 -7.9 L-2.2 -8.3 L-0.2 -8.2 L1.6 -7.6 L3.2 -6.7 L4.4 -5.4 L5.2 -4.0 L5.7 -2.5 L5.7 -1.1 L5.4 0.3 L4.8 1.4 L4.0 2.3 L3.1 2.9 L2.1 3.2 L1.2 3.3 L0.3 3.1 L-0.3 2.7 L-0.8 2.1 L-1.1 1.6 L-1.1 1.0" fill="none" stroke="#3DDC84" stroke-width="2.4" stroke-linecap="round"></path><path d="M-6.2 -10.8 L-3.4 -11.6 L-0.6 -11.7 L2.1 -11.1 L4.4 -10.0 L6.4 -8.4 L7.9 -6.4 L8.8 -4.2 L9.2 -1.9 L9.0 0.2 L8.3 2.2 L7.2 3.9 L5.8 5.2 L4.2 6.1 L2.5 6.5 L0.9 6.6 L-0.7 6.2 L-1.9 5.5 L-3.0 4.6 L-3.7 3.5 L-4.0 2.3 L-4.1 1.2 L-3.9 0.2 L-3.4 -0.6 L-2.8 -1.2 L-2.1 -1.6 L-1.4 -1.8 L-0.8 -1.7 L-0.3 -1.5" fill="none" stroke="#7CF5FF" stroke-width="2.4" stroke-linecap="round"></path><circle r="2.6" fill="#F2FFE0"></circle></svg></span></button>
+<button style="height:46px;padding:0 20px;border-radius:999px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #05070F">Teleport in</button>
+<button style="height:46px;padding:0 20px;border-radius:999px;border:2.5px solid #05070F;background:#A6E22E;color:#05070F;font:inherit;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #05070F">Open a portal</button>
+</div>
+</header>
+
+<div style="max-width:1440px;margin:0 auto;padding:22px 20px 36px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;box-sizing:border-box">
+
+<nav aria-label="Your worlds" style="flex:0 0 68px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0;border-radius:22px;background:#141B3D;border:2.5px solid #05070F;box-shadow:4px 4px 0 #05070F">
+<sc-for list="{{orbits}}" as="o" hint-placeholder-count="6">
+<a href="#" aria-label="{{o.name}}" title="{{o.name}}" style="{{o.style}}"></a>
+</sc-for>
+<a href="#" aria-label="Find more worlds" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2.5px dashed #A6E22E;color:#A6E22E;text-decoration:none;font-size:22px;font-weight:700">+</a>
+</nav>
+
+<section aria-label="Feed" style="flex:1 1 380px;min-width:0;max-width:520px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;padding:8px;border-radius:18px;background:#141B3D;border:2.5px solid #05070F;box-shadow:4px 4px 0 #05070F">
+<button style="height:40px;padding:0 16px;border-radius:12px;border:2.5px solid #05070F;background:#A6E22E;color:#05070F;font:inherit;font-weight:700">Hot</button>
+<button class="pill" style="height:40px;padding:0 16px;border-radius:12px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;cursor:pointer">New</button>
+<button class="pill" style="height:40px;padding:0 16px;border-radius:12px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;cursor:pointer">Top</button>
+<button class="pill" style="height:40px;padding:0 16px;border-radius:12px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;cursor:pointer">Rising</button>
+<span style="margin-left:auto;align-self:center;padding-right:6px;font-size:12px;color:#B9C3E8">Timeline: all of them</span>
+</div>
+<sc-for list="{{posts}}" as="p" hint-placeholder-count="5">
+<button class="row" onClick="{{p.pick}}" style="{{p.rowStyle}}">
+<span style="display:flex;flex-direction:column;align-items:center;gap:4px;width:40px;flex:none">
+<span style="font-size:12px;font-weight:700;color:#A6E22E">{{p.score}}</span>
+<span style="width:10px;height:44px;border-radius:6px;border:2px solid #05070F;background:#0B1026;display:flex;align-items:flex-end;overflow:hidden"><span style="{{p.gooStyle}}"></span></span>
+</span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left">
+<span style="font-size:12px;color:#B9C3E8"><b style="color:#2EC4D6">{{p.sub}}</b> · {{p.age}} · <span style="color:#F5E663">{{p.flair}}</span></span>
+<span style="font-size:15.5px;font-weight:700;line-height:1.3;color:#F2F7E9">{{p.title}}</span>
+<span style="font-size:12px;color:#B9C3E8">{{p.comments}} replies</span>
+</span>
+</button>
+</sc-for>
+</section>
+
+<article aria-label="Open portal" style="flex:999 1 520px;min-width:0;border-radius:24px;overflow:hidden;background:#141B3D;border:3px solid #05070F;box-shadow:6px 6px 0 #05070F">
+<div style="height:110px;position:relative;border-bottom:3px solid #05070F;background:radial-gradient(circle at 82% 130%,#F2FFE0 0 10%,#C6FF5E 11% 22%,#3DDC84 23% 32%,#2EC4D6 33% 40%,transparent 41%),linear-gradient(120deg,#1B2650,#0B1026)">
+<span style="position:absolute;left:24px;bottom:-28px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F5E663,#F97316 60%);border:3px solid #05070F;box-shadow:3px 3px 0 #05070F"></span>
+<button style="position:absolute;right:18px;bottom:16px;height:40px;padding:0 16px;border-radius:999px;border:2.5px solid #05070F;background:#A6E22E;color:#05070F;font:inherit;font-weight:700;box-shadow:3px 3px 0 #05070F">Join {{open.sub}}</button>
+</div>
+<div style="padding:42px 28px 28px;display:flex;flex-direction:column;gap:14px">
+<p style="margin:0;font-size:13px;color:#B9C3E8"><b style="color:#2EC4D6">{{open.sub}}</b> · opened by {{open.author}} · {{open.age}}</p>
+<h1 style="margin:0;font-size:30px;line-height:1.15;letter-spacing:-.01em">{{open.title}}</h1>
+<p style="margin:0;font-size:16px;line-height:1.6;color:#D7DEF5;max-width:62ch">{{open.body}}</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button style="height:40px;padding:0 14px;border-radius:999px;border:2.5px solid #05070F;background:#A6E22E;color:#05070F;font:inherit;font-weight:700;box-shadow:3px 3px 0 #05070F">▲ {{open.score}}</button>
+<button class="pill" style="height:40px;padding:0 14px;border-radius:999px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;box-shadow:3px 3px 0 #05070F">Share</button>
+<button class="pill" style="height:40px;padding:0 14px;border-radius:999px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;box-shadow:3px 3px 0 #05070F">Save</button>
+<button class="pill" style="height:40px;padding:0 14px;border-radius:999px;border:2.5px solid #05070F;background:#1F2A55;color:#F2F7E9;font:inherit;box-shadow:3px 3px 0 #05070F">Summarize dimension</button>
+</div>
+<label style="display:flex;gap:10px;align-items:center;padding:6px 6px 6px 16px;border-radius:16px;background:#F2F7E9;border:2.5px solid #05070F;box-shadow:3px 3px 0 #05070F">
+<input aria-label="Write a reply" placeholder="Drop a reply into the portal…" style="flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#05070F">
+<button style="height:40px;padding:0 16px;border-radius:12px;border:2.5px solid #05070F;background:#A6E22E;color:#05070F;font:inherit;font-weight:700">Reply</button>
+</label>
+<h2 style="margin:6px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#F5E663">Dimension · {{open.comments}} replies</h2>
+<sc-for list="{{thread}}" as="c" hint-placeholder-count="5">
+<div style="{{c.wrap}}">
+<span style="{{c.strand}}"></span>
+<div style="flex:1;min-width:0">
+<p style="margin:0 0 3px;font-size:12.5px;color:#B9C3E8"><b style="color:#F2F7E9">{{c.user}}</b> · {{c.age}} · <span style="color:#A6E22E">▲ {{c.score}}</span></p>
+<p style="margin:0;font-size:14.5px;line-height:1.55;color:#D7DEF5">{{c.text}}</p>
+</div>
+</div>
+</sc-for>
+</div>
+</article>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = (this.state && this.state.sel) || 0;
+    const raw = [
+      { sub: 'r/mad_science', author: 'u/garage_genius', age: '3h', flair: 'HELP', score: '4.2k', pct: 72, comments: '312', title: "My portal gun keeps opening into my neighbor's kitchen. Is this a firmware thing?", body: "Third time this week. He's very nice about it, but I'm running out of excuses that aren't \"science.\" Already tried turning it off and on again, and then turning myself off and on again." },
+      { sub: 'r/wormholes', author: 'u/void_commuter', age: '7h', flair: 'NEWS', score: '12.8k', pct: 94, comments: '1.1k', title: 'PSA: Dimension 14 has banned the word "dimension." Mods are confused.', body: "Official statement says \"we prefer the term 'neighborhood.'\" Nobody knows who wrote it. Please stop sending me their mail." },
+      { sub: 'r/existential_dread', author: 'u/tiny_in_the_cosmos', age: '11h', flair: 'VENT', score: '31.4k', pct: 99, comments: '2.6k', title: 'TIL the universe is 13.8 billion years old and I still have 4 unread emails.', body: 'Nothing matters, but also the emails are from my boss. Both can be true.' },
+      { sub: 'r/garage_inventions', author: 'u/duct_tape_dao', age: '1d', flair: 'SHOWCASE', score: '890', pct: 38, comments: '64', title: 'Built a toaster that only toasts in parallel universes. AMA.', body: 'The bread disappears and the toast arrives somewhere else. Reviews from the other side are mixed.' },
+      { sub: 'r/burp_theory', author: 'u/gas_giant_fan', age: '1d', flair: 'THEORY', score: '2.1k', pct: 55, comments: '188', title: 'Hear me out: black holes are just the universe burping in reverse.', body: 'I have no evidence. I have conviction. Peer review welcome, peer pressure also welcome.' },
+    ];
+    const colors = ['#A6E22E', '#2EC4D6', '#F5E663', '#FF8AD8'];
+    const thread = [
+      { d: 0, user: 'u/portal_plumber', age: '2h', score: '1.2k', text: 'Classic coordinate drift. Recalibrate against a fixed landmark, like your fridge. Not his fridge.' },
+      { d: 1, user: 'u/garage_genius', age: '2h', score: '640', text: 'Both fridges are the same model. That might be the whole problem.' },
+      { d: 2, user: 'u/portal_plumber', age: '1h', score: '410', text: 'Put a sticker on yours. Portals respect stickers.' },
+      { d: 1, user: 'u/the_actual_neighbor', age: '1h', score: '2.3k', text: "Hi, it's the neighbor. Honestly the visits are fine, just knock first." },
+      { d: 0, user: 'u/lab_safety_officer', age: '40m', score: '88', text: 'Goggles. I will keep saying it.' },
+    ];
+    return {
+      posts: raw.map((p, i) => ({ ...p,
+        pick: () => this.setState({ sel: i }),
+        rowStyle: 'display:flex;gap:12px;align-items:flex-start;width:100%;padding:14px;border-radius:18px;cursor:pointer;font:inherit;color:inherit;border:2.5px solid #05070F;transition:transform .15s;' + (i === sel ? 'background:#2A3870;box-shadow:4px 4px 0 #A6E22E' : 'background:#1F2A55;box-shadow:4px 4px 0 #05070F'),
+        gooStyle: 'display:block;width:100%;height:' + p.pct + '%;background:linear-gradient(180deg,#F5E663,#A6E22E 50%,#3DDC84)' })),
+      open: raw[sel],
+      thread: thread.map(c => ({ ...c,
+        wrap: 'display:flex;gap:12px;padding-left:' + (c.d * 22) + 'px',
+        strand: 'flex:none;width:5px;border-radius:3px;border:1.5px solid #05070F;background:' + colors[c.d] })),
+      orbits: [['r/mad_science', '#F5E663,#F97316 60%', true], ['r/wormholes', '#E0FFFF,#2EC4D6 60%', true], ['r/existential_dread', '#F3E8FF,#A78BFA 60%', false], ['r/garage_inventions', '#EFFFE0,#A6E22E 60%', true], ['r/burp_theory', '#FAE8FF,#FF8AD8 60%', false]]
+        .map(([name, g, unread]) => ({ name, style: 'width:44px;height:44px;border-radius:50%;display:block;border:2.5px solid #05070F;background:radial-gradient(circle at 35% 30%,' + g + ');box-shadow:' + (unread ? '0 0 0 3px #A6E22E,' : '') + '3px 3px 0 #05070F' })),
+    };
+  }
+}
+</script>
+</body>
+</html>

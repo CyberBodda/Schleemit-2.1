@@ -1,0 +1,290 @@
+SCHLEEMIT DESIGN HANDOFF
+Animation, background and star flicker instructions
+=====================================================================
+
+Live design canvas (all screens, clickable):
+https://claude.ai/artifact/QuhDi3YxLKK26MvEK6p4iJ
+
+
+---------------------------------------------------------------------
+0. WHAT IS IN THIS FOLDER
+---------------------------------------------------------------------
+
+backgrounds/sky-night.html   Live animated night sky (canvas). Open in a browser.
+backgrounds/sky-day.html     Live animated day sky (canvas). Open in a browser.
+navbar/navbar.html           The navbar, day and night, with both creatures, the
+                             portal switch and every animation working.
+screens/*.dc.html            The four app screens from the design canvas. They are
+                             DESIGN REFERENCE: they need the canvas viewer to run,
+                             so read them for exact colours, sizes and layout
+                             (everything is in inline style="..." attributes).
+previews/                    Still images of the skies, the navbar and the startled
+                             creatures. The live versions move; these do not.
+
+Rule of thumb: copy behaviour and numbers from the .html files; copy layout and
+colours from the screens and the canvas link.
+
+
+---------------------------------------------------------------------
+1. THE BIG IDEA: TWO DIMENSIONS
+---------------------------------------------------------------------
+
+The app has two modes. They are called dimensions, not themes, in the UI.
+
+  DAY DIMENSION  (style: Midnight Gospel)
+    Layout ........ "Drift": a browse-first front page (daily portal prompt,
+                    "Top portal today" hero, sideways world shelves, Rising now).
+    Look .......... soft glowing pastels, frosted white glass, no outlines,
+                    rounded and floaty.
+    Creature ...... the Schleem: tangerine-to-pink slime, one big eye, peeking
+                    out of a pink/cyan portal.
+    Sky ........... backgrounds/sky-day.html (pink psychedelic, oil-slick nebula).
+
+  NIGHT DIMENSION  (style: Rick and Morty)
+    Layout ........ "Portal Reader": three panes (worlds rail | feed | open portal)
+                    so reading never loses your place in the feed.
+    Look .......... flat colours, 2.5-3px near-black outlines (#05070F), HARD
+                    offset shadows (3-6px, no blur), lime / teal / sickly yellow.
+    Creature ...... the Glimmer: glowing lilac jellyfish drifter whose tentacles
+                    trail into a spinning green portal.
+    Sky ........... backgrounds/sky-night.html (navy into teal, green nebula,
+                    lime horizon).
+
+Keep these IDENTICAL in both dimensions so the switch never feels like a different
+app: navbar position and buttons, the order of the user's worlds, the "Open a
+portal" action. If a user is reading a portal at night and switches to day, open
+that portal's view in Drift instead of dropping them at the top.
+
+
+---------------------------------------------------------------------
+2. WORDS (use these everywhere)
+---------------------------------------------------------------------
+
+  post ............ PORTAL         ("Open a portal", "Top portal today", "opened by")
+  thread/comments . DIMENSION      ("Dimension · 312 replies", "Summarize dimension")
+  comment ......... reply
+  community ....... WORLD          ("Your worlds", "Search across worlds", "Find more worlds")
+  log in / out .... TELEPORT IN / TELEPORT OUT
+  theme toggle .... dimension shift ("Switch to night dimension")
+
+Wordmark: "schleem" + "it" in two contrasting colours, Bowlby One.
+  Day:   schleem #9A22BD   it #E8590C
+  Night: schleem #A6E22E   it #FF8AD8   plus text-shadow: 2px 2px 0 #05070F
+
+
+---------------------------------------------------------------------
+3. THE BACKGROUND (both skies)
+---------------------------------------------------------------------
+
+Both sky files use the SAME engine; only the palette differs. In the app, make
+it ONE module with a palette object per dimension (see 3.6).
+
+3.1 Layers, back to front, with parallax depth (0 = fixed, 1 = moves most)
+
+   1  Sky gradient + sun glow ............ depth 0     (pre-rendered once)
+   2  Nebula ribbon + stardust cluster ... depth 0.10  (pre-rendered, per pixel)
+   3  Stars (3 sub-depths) ............... 0.04 / 0.08 / 0.14   (drawn every frame)
+   4  Arc under the gas giant ............ follows the giant (0.22)
+      Small planets ...................... 0.16 + 0.10 x size
+      Gas giant .......................... 0.22        (drawn every frame, animated)
+   5  Horizon cloud sea + far ridge ...... 0.38        (pre-rendered)
+      Left cloud column, back + mid ...... 0.58        (pre-rendered)
+      Left cloud column, front ........... 0.72        (pre-rendered)
+   6  Near mountain ridge ................ 0.90        (pre-rendered)
+
+   Cloud rims are pre-rendered on separate low-res layers and drawn with
+   'lighter' blending, so rim brightness can be changed without re-painting.
+
+3.2 Single light source (important for the look)
+   A sun sits just below the horizon at the horizontal centre
+   (horizon at 80% of screen height; 84.5% on portrait screens).
+   EVERY lit edge faces it: planet crescents, gold/lime cloud rims, ridge
+   highlights. The nebula only adds a weaker fill rim on the side facing it.
+   The planets sit on one line that runs through the sun (the ecliptic).
+
+3.3 Parallax
+   amplitude      = 30px x motion        (motion default 0.6, range 0..1)
+   x offset       = pointerX x depth x amplitude      (pointerX in -1..1)
+   y offset       = pointerY x depth x amplitude x 0.55
+   easing         = position += (target - position) x 0.045 every frame
+   idle drift     = after 3.5s with no pointer movement, target follows
+                    x = sin(t x 0.11) x 0.35,  y = sin(t x 0.07 + 1) x 0.25
+                    (t in seconds). Off when prefers-reduced-motion.
+   touch          = use pointermove (covers mouse, pen and touch).
+
+3.4 Other motion in the sky
+   Cloud drift    each cloud layer slides sideways
+                  x = sin(t x 0.045 + phase) x amount x motion
+                  amount: horizon 6px, column back 8px, column front 10px
+   Gas giant      bands are wavy lines mapped onto a sphere; each band drifts
+                  at its own speed, alternating direction (zonal jets),
+                  0.04-0.11 rad/s. A storm oval travels across at 0.025 rad/s.
+   Planet shift   "Shift orbital alignment" rotates the line of planets around
+                  the sun and slides them along it over 1.8s (cubic in-out);
+                  0.3s with reduced motion.
+
+3.5 Performance rules (keep these)
+   - Pre-render every static layer ONCE into offscreen canvases with a margin
+     around the edge (so parallax never shows an edge). Per frame only draw:
+     the layers, the stars and the gas giant.
+   - Device pixel ratio capped at 2 for the main canvas, 1.5 for layers;
+     the nebula is painted at about a third of screen resolution and scaled up.
+   - Rebuild layers only when the width changes or the height changes by
+     more than 120px (phone address bars resize the height constantly).
+   - Pause the animation loop when the tab is hidden (document.hidden).
+   - Glass blur over a moving canvas is expensive: keep the number of blurred
+     panels small. The night UI uses solid panels, which also helps.
+   - Colour ramps are blended in OKLab to avoid grey/green mud between
+     cyan and gold.
+
+3.6 Palette differences (day vs night)
+                     DAY (Midnight Gospel)            NIGHT (Rick and Morty)
+   Sky top ......... #E83FB8 -> #FF6FCF hot pink      #040A18 -> #08132B navy
+   Sky low ......... #FFC0E6, #FFD3D6 rose/peach      #0D2A46 -> #0E4650 teal
+   Horizon band .... #C9B8FF -> #9FF3FF -> white      #17806E -> #3DDC84 -> #F2FFE0
+   Sun line ........ #FFF4B8 -> #FFB37A               #F5E663 -> #A6E22E
+   Nebula .......... iridescent oil-slick swirl       teal -> emerald -> lime -> yellow
+                     (pink, tangerine, lemon, mint,   core #FBFFE6, screen-blended
+                     cyan, lilac), painted with alpha
+   Clouds .......... candy pink/lavender bodies,      dark teal-navy bodies,
+                     cream rims, cyan fill rim        lime/yellow rims, cyan fill rim
+   Mountains ....... violet #8A4CC0 -> #552685        near-black teal #0A1D28 -> #02070B
+   Planet dark side  lilac (daylight moon)            near-black
+
+
+---------------------------------------------------------------------
+4. STARS AND FLICKERING  (the part to get right)
+---------------------------------------------------------------------
+
+Stars must look like real stars seen through air: mostly tiny, a few bright,
+shimmering quickly and unevenly, with some slowly fading out and back.
+
+4.1 How many and how bright
+                     DAY                              NIGHT
+   Count ........... min(1100, width x height / 1400) min(1500, width x height / 1500)
+   Base alpha ...... 0.6 + random^2.5 x 0.4           0.35 + random x 0.65
+   Radius .......... 0.5 + big x 1.6 + random^3 x 0.5 0.35 + big x 1.7 + random x 0.35
+                     where big = random^7 (so very few large stars)
+   Colours ......... white, warm white, cool white    white, pale cyan, pale lime
+   14% of stars cluster around the stardust patch in the upper sky.
+
+4.2 Fading near the horizon (atmospheric extinction)
+   alpha x= 1 - smoothstep(start, end, y)
+   Day:   start = horizon - 16% of height, end = horizon - 2%
+   Night: start = horizon - 30% of height, end = horizon - 3%
+
+4.3 The flicker, per star, per frame
+   Every star gets its own random values at build time:
+     ph  phase 0..2pi
+     sp  slow speed 0.5..2.7 rad/s
+     sc  shimmer speed 6..16 rad/s   (the fast part)
+     blink  true for 22% of stars (day) / 18% (night)
+     bs  blink speed 0.25..1.15 rad/s
+
+   strength  tw = 0.45 + 0.45 x motion          (motion default 0.6)
+
+   shimmer   sci = 0.5 + 0.5 x sin(t x sc + ph) x sin(t x sc x 0.61 + ph x 3.1)
+   f = 1 - tw x ( 0.55 x (1 - sci)  +  0.25 x (0.5 + 0.5 x sin(t x sp + ph)) )
+   if blink:  f x= smoothstep(-0.35, 0.5, sin(t x bs + ph x 2))
+   f = max(0, f)
+   drawn alpha = base alpha x f
+
+   Why it works: multiplying two sines at unrelated speeds gives an uneven,
+   non-repeating shimmer (like air turbulence) instead of a smooth pulse. The
+   blink term makes about one star in five fade fully out and back on its own
+   slow rhythm, so the sky keeps changing without ever flashing all at once.
+
+4.4 Drawing
+   - Radius under 0.9px: a filled square (fast). Otherwise a circle.
+   - Day only: stars over 0.65px get a faint dark-magenta halo (#9C1C7A at 22%
+     of the star's alpha, 1.5x radius) so white stars read against pink.
+   - Bright stars ("glints"; day: big > 0.4, night: big > 0.62) get a soft
+     radial glow sprite (additive) and a thin 4-point cross whose arms are
+     3.5x (day) / 7x (night) the radius.
+   - Stars sit behind planets, clouds and mountains (draw order handles it).
+
+4.5 Reduced motion
+   If prefers-reduced-motion: set motion to 0.1. That keeps a very gentle
+   twinkle but removes parallax and idle drift.
+
+
+---------------------------------------------------------------------
+5. CREATURE AND LOGO ANIMATIONS (navbar/navbar.html)
+---------------------------------------------------------------------
+
+Idle (always running, small):
+   Schleem (day)   bob 3.2s ease-in-out (1.2px down + slight squash)
+                   antennae sway 2.6s (-6deg <-> 7deg), offset half a cycle
+                   blink every 5s (eyelid closes between 91% and 94% of cycle)
+                   portal swirl dashes flow: 2.4s and 3.6s reversed
+   Glimmer (night) float 3.6s (2.2px up), tentacles sway 2.4s each with offsets
+                   glowing spots pulse 1.7-2.4s, portal spirals spin 3.2s,
+                   portal core pulses 1.6s
+   Sparkles        twinkle 2.8s, staggered
+
+Hover / keyboard focus on the logo (plays once, 2.2s):
+   0-8%    startled: eye(s) widen, mouth makes an "o", shock marks appear
+   8-28%   jiggle in place
+   28-50%  sucked down into the portal (stretch thin, slide 34px down, clipped
+           at the portal's rim so it disappears INTO it)
+   45-70%  portal rim flashes white
+   66-100% pops back out with an overshoot bounce
+   It always comes back. Never leave the logo empty.
+
+
+---------------------------------------------------------------------
+6. THE DIMENSION SHIFT SWITCH (replaces sun/moon)
+---------------------------------------------------------------------
+
+   Shape    72x40 pill (64x36 on phones), knob = a 32px spinning portal
+            Day:   pastel track, pink/cyan/gold swirl on plum, knob LEFT
+            Night: dark outlined track + hard shadow, lime/green swirl, knob RIGHT
+   Idle     the knob's swirl spins once every 9s
+   On tap   knob slides across and spins 540deg in 0.5s
+            cubic-bezier(.6, 0, .2, 1); the page gets a 0.45s colour surge
+            (saturate 1.6, brightness 1.15, hue-rotate 40deg); at 480ms the
+            dimension changes (sky cross-fade, creature, colours, layout).
+   Access   role="switch", aria-checked, aria-label
+            "Switch to night dimension" / "Switch to day dimension".
+            Reduced motion: switch instantly, no slide, no surge.
+
+
+---------------------------------------------------------------------
+7. UI ANIMATION DETAILS
+---------------------------------------------------------------------
+
+   Night cards ...... hover: translate(-1px, -1px) (the hard shadow "grows")
+   Day cards ........ hover: translateY(-2px), 0.2s
+   Vote meter ....... "goo" bar fills to the score's share; day pink->magenta,
+                      night yellow->lime->green
+   Reply levels ..... coloured strands per depth
+                      night: lime, teal, yellow, pink (outlined)
+                      day:   pink, purple, teal, coral
+   Buttons .......... press: scale(0.97)
+   All touch targets 44px or bigger.
+
+
+---------------------------------------------------------------------
+8. KEY COLOUR TOKENS
+---------------------------------------------------------------------
+
+   NIGHT  ink #F2F7E9 · outline #05070F · panel #1F2A55 · bar #141B3D
+          lime #A6E22E · green #3DDC84 · teal #2EC4D6 · yellow #F5E663
+          pink #FF8AD8 · secondary text #B9C3E8
+   DAY    ink #2A1650 · secondary #6B5C99 · brand purple #9A22BD
+          hot pink #FF4FD8 · pink pill #FF9BE3 · mint #9DFFCF · lemon #FFE27A
+          frosted panel rgba(255,255,255,.78-.86) · border #E7D6FF
+   Fonts  Bowlby One (wordmark, big numbers) · Space Grotesk (everything else)
+
+
+---------------------------------------------------------------------
+9. SUGGESTED PROMPT FOR CLAUDE CODE
+---------------------------------------------------------------------
+
+   "Read schleemit-design/INSTRUCTIONS.txt and implement it in this app:
+    one shared sky renderer with day/night palettes (from backgrounds/),
+    the navbar with both creatures and the dimension shift switch (from
+    navbar/), Drift as the day home layout and Portal Reader as the night
+    layout (from screens/ and the canvas link). Keep every timing and number
+    in the instructions, respect prefers-reduced-motion, and pause animation
+    when the tab is hidden."
