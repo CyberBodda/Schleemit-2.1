@@ -17,15 +17,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(['me'], await login(credentials))
       // Votes are per viewer: re-ask the server so the arrows show MY votes
       void queryClient.invalidateQueries({ queryKey: ['posts'] })
+      void queryClient.invalidateQueries({ queryKey: ['communities'] }) // the "joined" state is per viewer
     },
     signup: async (credentials) => {
       queryClient.setQueryData(['me'], await signup(credentials))
       void queryClient.invalidateQueries({ queryKey: ['posts'] })
+      void queryClient.invalidateQueries({ queryKey: ['communities'] }) // the "joined" state is per viewer
     },
     logout: async () => {
       await logout()
       queryClient.setQueryData(['me'], null)
       void queryClient.invalidateQueries({ queryKey: ['posts'] })
+      void queryClient.invalidateQueries({ queryKey: ['communities'] }) // the "joined" state is per viewer
     },
   }
 

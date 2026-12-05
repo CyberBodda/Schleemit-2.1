@@ -17,21 +17,30 @@ model User {
   passwordHash String?  @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")
 
-  posts        Post[]
-  sessions     Session[]
-  postVotes    PostVote[]
-  comments     Comment[]
-  commentVotes CommentVote[]
+  posts              Post[]
+  sessions           Session[]
+  postVotes          PostVote[]
+  comments           Comment[]
+  commentVotes       CommentVote[]
+  memberships        CommunityMember[]
+  createdCommunities Community[]
 
   @@map("users")
 }
 
 model Community {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at")
 
-  posts Post[]
+  // Who created it. Optional: the seeded communities have no creator, and the
+  // community outlives its creator's account (SetNull, not Cascade).
+  createdById String? @map("created_by_id")
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  posts   Post[]
+  members CommunityMember[]
 
   @@map("communities")
 }
@@ -89,9 +98,14 @@ model PostVote {
 // null = a top-level comment, otherwise a reply. That one column is all a tree
 // needs. Deleting a comment deletes its replies too (onDelete: Cascade).
 model Comment {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   body      String
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  // Set when the author edits the text, so the page can show "(edited)"
+  editedAt  DateTime? @map("edited_at")
+  // A comment that still has replies can't simply vanish (the replies would lose
+  // their place), so deleting it only sets this and blanks the text: "[deleted]"
+  deletedAt DateTime? @map("deleted_at")
 
   authorId String @map("author_id")
   author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -123,4 +137,18 @@ model CommentVote {
   @@id([userId, commentId])
   @@index([commentId])
   @@map("comment_votes")
+}
+
+// Joining a community = one row. The composite key means you can't join twice.
+model CommunityMember {
+  userId      String   @map("user_id")
+  communityId String   @map("community_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, communityId])
+  @@index([communityId])
+  @@map("community_members")
 }

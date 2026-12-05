@@ -16,6 +16,14 @@ export function addComment(postId: string, comment: NewComment): Promise<Comment
   return postJson<Comment>(`/api/posts/${encodeURIComponent(postId)}/comments`, comment)
 }
 
+export function editComment(commentId: string, body: string): Promise<Comment> {
+  return sendJson<Comment>('PATCH', `/api/comments/${encodeURIComponent(commentId)}`, { body })
+}
+
+export function deleteComment(commentId: string): Promise<void> {
+  return sendJson<void>('DELETE', `/api/comments/${encodeURIComponent(commentId)}`)
+}
+
 export function voteComment(
   commentId: string,
   vote: Vote | null,

@@ -1,17 +1,19 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { Link, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
 import { createPost, fetchPosts, type NewPost } from './api/posts.ts'
 import { useAuth } from './auth/auth-context.ts'
 import { AuthPage } from './components/AuthPage.tsx'
 import { EditPostPage } from './components/EditPostPage.tsx'
+import { CommunityPage } from './components/CommunityPage.tsx'
+import { CreateCommunityPage } from './components/CreateCommunityPage.tsx'
 import { CreatePostModal } from './components/CreatePostModal.tsx'
 import { FeedColumn } from './components/FeedColumn.tsx'
 import { Header } from './components/Header.tsx'
 import { PostPage } from './components/PostPage.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
-import { SUBREDDITS } from './data/mockData.ts'
+import { useCommunities } from './hooks/useCommunities.ts'
 import { useNow } from './hooks/useNow.ts'
 import { usePostVoting } from './hooks/usePostVoting.ts'
 import type { SortOption } from './types/schleemit.ts'
@@ -49,7 +51,10 @@ function App() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('hot')
-  const [selectedSubreddit, setSelectedSubreddit] = useState<string | null>(null)
+  // The community page's address is /c/<name>, so the address says which one is open
+  const selectedSubreddit = useMatch('/c/:name')?.params.name ?? null
+  const communitiesQuery = useCommunities()
+  const communities = useMemo(() => communitiesQuery.data ?? [], [communitiesQuery.data])
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const toggleVote = usePostVoting()
   // The current time, refreshed every minute
@@ -82,7 +87,8 @@ function App() {
   // if the server says no
   const handleCreatePost = async (post: NewPost) => {
     await createPostMutation.mutateAsync(post)
-    navigate('/')
+    // Stay in the community you posted to
+    navigate(`/c/${post.subreddit}`)
   }
 
   // Posting needs an account. Anyone else is sent to log in and then brought back.
@@ -95,6 +101,25 @@ function App() {
     setIsCreateModalOpen(true)
   }
 
+  // The same feed is shown on the home page and inside each community page
+  const feed = (
+    <FeedColumn
+      posts={visiblePosts}
+      now={now}
+      isLoading={postsQuery.isPending}
+      errorMessage={
+        // If a refresh fails we keep showing the posts we already have
+        postsQuery.isError && !postsQuery.data ? postsQuery.error.message : null
+      }
+      onRetry={() => void postsQuery.refetch()}
+      onVote={toggleVote}
+      sortBy={sortBy}
+      onSortChange={setSortBy}
+      onPostClick={(id) => navigate(`/posts/${id}`)}
+      onCommentClick={(id) => navigate(`/posts/${id}`)}
+    />
+  )
+
   return (
     <div className="min-h-screen bg-neutral-100">
       <Header
@@ -102,7 +127,6 @@ function App() {
         onSearchChange={setSearchQuery}
         onLogoClick={() => {
           setSearchQuery('')
-          setSelectedSubreddit(null)
           navigate('/')
         }}
         onCreateClick={openCreateModal}
@@ -113,27 +137,10 @@ function App() {
           {/* The address decides which page shows here. The header, sidebar and
               all our state stay put while this part changes. */}
           <Routes>
+            <Route path="/" element={feed} />
             <Route
-              path="/"
-              element={
-                <FeedColumn
-                  posts={visiblePosts}
-                  now={now}
-                  isLoading={postsQuery.isPending}
-                  errorMessage={
-                    // If a refresh fails we keep showing the posts we already have
-                    postsQuery.isError && !postsQuery.data
-                      ? postsQuery.error.message
-                      : null
-                  }
-                  onRetry={() => void postsQuery.refetch()}
-                  onVote={toggleVote}
-                  sortBy={sortBy}
-                  onSortChange={setSortBy}
-                  onPostClick={(id) => navigate(`/posts/${id}`)}
-                  onCommentClick={(id) => navigate(`/posts/${id}`)}
-                />
-              }
+              path="/c/:name"
+              element={<CommunityPage name={selectedSubreddit ?? ''}>{feed}</CommunityPage>}
             />
             <Route
               path="/posts/:postId"
@@ -146,6 +153,7 @@ function App() {
             {/* Pages inside RequireAuth are for logged-in users only */}
             <Route element={<RequireAuth />}>
               <Route path="/posts/:postId/edit" element={<EditPostPage />} />
+              <Route path="/communities/new" element={<CreateCommunityPage />} />
             </Route>
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
@@ -154,19 +162,15 @@ function App() {
         </div>
 
         <Sidebar
-          subreddits={SUBREDDITS}
-          selectedSubreddit={selectedSubreddit}
-          onSelectSubreddit={(sub) => {
-            setSelectedSubreddit(sub)
-            navigate('/')
-          }}
+          communities={communities}
+          activeCommunity={selectedSubreddit}
           onCreateClick={openCreateModal}
         />
       </main>
 
       <CreatePostModal
         isOpen={isCreateModalOpen}
-        subreddits={SUBREDDITS}
+        subreddits={communities.map((c) => c.name)}
         defaultSubreddit={selectedSubreddit}
         onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreatePost}

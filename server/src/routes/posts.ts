@@ -44,7 +44,7 @@ async function withVotes(posts: PostWithNames[], viewerId: string | undefined) {
   // How many comments each post has (replies included): one grouped count
   const counts = await prisma.comment.groupBy({
     by: ['postId'],
-    where: { postId: { in: ids } },
+    where: { postId: { in: ids }, deletedAt: null }, // "[deleted]" placeholders don't count
     _count: { _all: true },
   })
   const commentCounts = new Map<string, number>(counts.map((row) => [row.postId, row._count._all]))

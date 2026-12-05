@@ -3,8 +3,11 @@
 export interface Comment {
   id: string
   parentId: string | null
-  author: string
-  body: string
+  // A deleted comment keeps its place in the thread, but its text and author are gone
+  author: string | null
+  body: string | null
+  deleted: boolean
+  edited: boolean
   createdAt: number
   score: number
   userVote: Vote | null
@@ -36,4 +39,12 @@ export type Vote = 'up' | 'down'
 export interface User {
   id: string
   username: string
+}
+
+export interface Community {
+  name: string
+  description: string
+  memberCount: number
+  // Whether the logged-in viewer has joined (false when logged out)
+  joined: boolean
 }

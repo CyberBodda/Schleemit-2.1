@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deletePost } from '../api/posts.ts'
 import { useAuth } from '../auth/auth-context.ts'
-import { addComment } from '../api/comments.ts'
+import { addComment, deleteComment, editComment } from '../api/comments.ts'
 import { useCommentVoting } from '../hooks/useCommentVoting.ts'
 import { useComments } from '../hooks/useComments.ts'
 import { usePost } from '../hooks/usePost.ts'
@@ -45,6 +45,21 @@ export function PostPage({ now }: PostPageProps) {
     },
   })
 
+  // Edited or deleted: the thread changed, and deleting also changes the post's count
+  const refreshThread = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['comments', postId] }),
+      queryClient.invalidateQueries({ queryKey: ['posts'] }),
+    ])
+  const editCommentMutation = useMutation({
+    mutationFn: (c: { id: string; body: string }) => editComment(c.id, c.body),
+    onSuccess: refreshThread,
+  })
+  const deleteCommentMutation = useMutation({
+    mutationFn: (id: string) => deleteComment(id),
+    onSuccess: refreshThread,
+  })
+
   if (postQuery.isPending) {
     return <div className={messageCard}>Loading post…</div>
   }
@@ -76,6 +91,11 @@ export function PostPage({ now }: PostPageProps) {
       onAddComment={async (body, parentId) => {
         await commentMutation.mutateAsync(parentId ? { body, parentId } : { body })
       }}
+      currentUsername={user?.username ?? null}
+      onEditComment={async (id, body) => {
+        await editCommentMutation.mutateAsync({ id, body })
+      }}
+      onDeleteComment={(id) => deleteCommentMutation.mutateAsync(id)}
       onVoteComment={toggleCommentVote}
     />
   )

@@ -2,7 +2,12 @@ import { prisma } from '../src/db.ts'
 
 const HOUR = 60 * 60 * 1000
 
-const communities = ['reactjs', 'typescript', 'webdev', 'tailwindcss']
+const communities = [
+  { name: 'reactjs', description: 'Components, hooks and everything React.' },
+  { name: 'typescript', description: 'Types, generics and the compiler that argues back.' },
+  { name: 'webdev', description: 'General web development: show off, ask, share.' },
+  { name: 'tailwindcss', description: 'Utility-first CSS tips, tricks and design tokens.' },
+]
 
 // The same posts as MOCK_POSTS in the frontend
 const posts = [
@@ -41,8 +46,8 @@ const posts = [
 ]
 
 async function main() {
-  for (const name of communities) {
-    await prisma.community.upsert({ where: { name }, update: {}, create: { name } })
+  for (const { name, description } of communities) {
+    await prisma.community.upsert({ where: { name }, update: { description }, create: { name, description } })
   }
 
   for (const { id, community, author, title, body, hoursAgo } of posts) {

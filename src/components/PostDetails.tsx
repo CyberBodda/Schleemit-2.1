@@ -16,6 +16,9 @@ interface PostDetailProps {
   commentsState: 'loading' | 'error' | 'ready'
   onAddComment: (body: string, parentId?: string) => Promise<void>
   onVoteComment: (comment: CommentNode, direction: Vote) => void
+  currentUsername: string | null
+  onEditComment: (id: string, body: string) => Promise<void>
+  onDeleteComment: (id: string) => Promise<void>
 }
 
 export function PostDetail({
@@ -29,6 +32,9 @@ export function PostDetail({
   commentsState,
   onAddComment,
   onVoteComment,
+  currentUsername,
+  onEditComment,
+  onDeleteComment,
 }: PostDetailProps) {
   const [newComment, setNewComment] = useState('')
   const [isCommenting, setIsCommenting] = useState(false)
@@ -193,7 +199,15 @@ export function PostDetail({
             No comments yet. Be the first to share your thoughts!
           </p>
         ) : (
-          <CommentThread comments={comments} now={now} onReply={onAddComment} onVote={onVoteComment} />
+          <CommentThread
+            comments={comments}
+            now={now}
+            currentUsername={currentUsername}
+            onReply={onAddComment}
+            onVote={onVoteComment}
+            onEdit={onEditComment}
+            onDelete={onDeleteComment}
+          />
         )}
       </div>
     </section>
