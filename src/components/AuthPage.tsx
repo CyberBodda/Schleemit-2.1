@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 
 const inputClass =
-  'w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none'
+  'w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500'
 
 export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const { user, login, signup } = useAuth()

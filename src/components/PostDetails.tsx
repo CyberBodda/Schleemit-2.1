@@ -164,7 +164,7 @@ export function PostDetail({
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
               placeholder="What are your thoughts?"
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500"
             />
             {commentError && (
               <p role="alert" className="text-xs text-red-600">

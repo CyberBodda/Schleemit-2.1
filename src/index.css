@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Registering the colour here is what makes the `bg-surface` class exist. Declared only in
+   :root it was a plain variable, so `bg-surface` silently produced no background at all. */
+@theme {
+  --color-surface: rgba(255, 255, 255, .86); /* cards: frosted white */
+}
+
 /*
   The two dimensions (from the design handoff).
   DAY   = "Midnight Gospel": soft glowing pastels, frosted glass, no outlines.
@@ -11,7 +17,6 @@
   panel colours, and the orange scale becomes its accent.
 */
 :root {
-  --color-surface: rgba(255, 255, 255, .86); /* cards: frosted white */
   --color-neutral-50: #faf5ff;
   --color-neutral-100: #f6ecff;
   --color-neutral-200: #e7d6ff;
@@ -46,6 +51,28 @@
   --color-orange-700: #c6ff5e; /* links, hover */
   --color-red-600: #ff8a8a;
 }
+
+/* ---------- Keyboard focus ----------
+   Anyone using Tab must always see where they are. :focus-visible shows the ring for the
+   keyboard but not for mouse clicks. Inputs used to remove the outline and only recolour
+   their border, which is too faint to count. :where() keeps this rule's priority at zero, so
+   any component can still choose its own. */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-orange-700);
+  outline-offset: 2px;
+}
+
+/* "Skip to content": the first stop for Tab. Hidden until focused, so keyboard users can
+   jump past the header on every page instead of tabbing through it each time. */
+.skip-link {
+  position: fixed; left: 12px; top: -64px; z-index: 100;
+  padding: 10px 16px; border-radius: 999px;
+  background: #2a1650; color: #fff; font-weight: 700; text-decoration: none;
+  transition: top .15s;
+}
+.skip-link:focus { top: 12px; }
+.dark .skip-link { background: #a6e22e; color: #05070f; }
+main:focus { outline: none; } /* the skip link moves focus here; no ring around the whole page */
 
 /* The page colour shows only until the sky has been drawn */
 html { background: #e83fb8; }

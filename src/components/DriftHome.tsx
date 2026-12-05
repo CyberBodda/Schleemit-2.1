@@ -46,7 +46,9 @@ function Shelf({ community, offset }: { community: Community; offset: number }) 
   if (query.isPending || cards.length === 0) return null
   return (
     <section aria-label={`sch/${community.name} shelf`} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-3">
+      {/* Text straight on the moving sky has no fixed background to measure contrast against,
+          so the header sits on a frosted card, like everything else on this page */}
+      <div className="card flex flex-wrap items-baseline gap-3 px-4 py-2.5">
         <h2 className="m-0 text-[22px] tracking-tight">sch/{community.name} is buzzing</h2>
         <span className="text-[13px] text-neutral-500">{community.memberCount} explorers here</span>
         <Link to={`/c/${community.name}`} className="ml-auto text-sm font-bold text-orange-700">
@@ -132,7 +134,7 @@ export function DriftHome({ communities, now, onOpenPortal }: DriftHomeProps) {
   return (
     <>
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-start gap-6 px-6 pb-[120px] pt-7">
-        <main className="flex min-w-0 flex-[999_1_640px] flex-col gap-7">
+        <main id="main" tabIndex={-1} className="flex min-w-0 flex-[999_1_640px] flex-col gap-7">
           <section
             data-morph
             aria-label="Today's portal prompt"
@@ -178,12 +180,12 @@ export function DriftHome({ communities, now, onOpenPortal }: DriftHomeProps) {
                 to={`/posts/${post.id}`}
                 className="flex items-start gap-3 border-t border-neutral-100 px-1 py-2.5 text-neutral-900 no-underline"
               >
-                <span className="w-7 flex-none font-['Bowlby_One'] text-lg text-[#ff4fd8]">
+                <span className="w-7 flex-none font-['Bowlby_One'] text-lg text-[#b0148f]">
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14.5px] font-bold leading-snug">{post.title}</span>
-                  <span className="text-xs font-bold text-[#0E7A55]">↗ ▲ {formatScore(post.score)}</span>
+                  <span className="text-xs font-bold text-[#0B6B49]">↗ ▲ {formatScore(post.score)}</span>
                 </span>
               </Link>
             ))}
@@ -210,8 +212,8 @@ export function DriftHome({ communities, now, onOpenPortal }: DriftHomeProps) {
       </div>
 
       {/* The composer stays at the bottom of the screen while you browse */}
-      <form onSubmit={handleCompose} className="pointer-events-none sticky bottom-5 flex justify-center px-4">
-        <label data-morph className="pointer-events-auto flex w-[min(680px,100%)] items-center gap-3 rounded-full bg-[rgba(42,22,80,.92)] py-2 pl-4 pr-2 shadow-[0_20px_50px_-16px_rgba(60,10,90,.7)] backdrop-blur-md">
+      <form aria-label="Open a portal" onSubmit={handleCompose} className="pointer-events-none sticky bottom-5 flex justify-center px-4">
+        <label data-morph className="pointer-events-auto flex has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#22d3ee] w-[min(680px,100%)] items-center gap-3 rounded-full bg-[rgba(42,22,80,.92)] py-2 pl-4 pr-2 shadow-[0_20px_50px_-16px_rgba(60,10,90,.7)] backdrop-blur-md">
           <span className="sr-only">Open a portal</span>
           <input
             value={draft}

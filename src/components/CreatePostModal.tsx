@@ -87,7 +87,7 @@ export function CreatePostModal({
             <select
               value={subreddit}
               onChange={(e) => setChosenSubreddit(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 bg-surface px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-lg border border-neutral-300 bg-surface px-3 py-2 text-sm text-neutral-900 focus:border-orange-500"
             >
               {subreddits.map((sub) => (
                 <option key={sub} value={sub}>
@@ -107,7 +107,7 @@ export function CreatePostModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="An interesting title..."
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500"
             />
           </div>
 
@@ -120,7 +120,7 @@ export function CreatePostModal({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Share more details..."
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500"
             />
           </div>
 

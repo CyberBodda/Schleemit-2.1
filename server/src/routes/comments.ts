@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { requireAuth } from '../auth/session.ts'
 import { prisma } from '../db.ts'
 import type { Prisma } from '../generated/prisma/client.ts'
+import { multiLine } from '../sanitize.ts'
 
 // Mounted at /api, so the paths below are written in full
 export const commentsRouter = Router()
@@ -31,7 +32,9 @@ function toApiComment(c: CommentWithAuthor, score: number, userVote: 'up' | 'dow
 }
 
 const bodySchema = z.object({
-  body: z.string().trim().min(1, 'Write something first').max(5_000, 'Comment is too long'),
+  body: multiLine().pipe(
+    z.string().min(1, 'Write something first').max(5_000, 'Comment is too long'),
+  ),
   // null/missing = a top-level comment; an id = a reply to that comment
   parentId: z.string().nullish(),
 })

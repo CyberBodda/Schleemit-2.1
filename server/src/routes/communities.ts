@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../auth/session.ts'
 import { prisma } from '../db.ts'
+import { singleLine } from '../sanitize.ts'
 
 export const communitiesRouter = Router()
 
@@ -18,7 +19,7 @@ const createSchema = z.object({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9_]{3,21}$/, 'Name must be 3 to 21 letters, numbers or underscores'),
-  description: z.string().trim().max(500, 'Description is too long').default(''),
+  description: singleLine().pipe(z.string().max(500, 'Description is too long')).default(''),
 })
 
 // GET /communities: every community with its member count, biggest first.

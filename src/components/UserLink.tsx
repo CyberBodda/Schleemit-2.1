@@ -7,7 +7,7 @@ export function UserLink({ username, className = '' }: { username: string; class
     <Link
       to={`/u/${encodeURIComponent(username)}`}
       onClick={(e) => e.stopPropagation()}
-      className={`hover:underline ${className}`}
+      className={`inline-flex min-h-6 items-center hover:underline ${className}`}
     >
       u/{username}
     </Link>

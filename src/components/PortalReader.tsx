@@ -16,7 +16,7 @@ interface PortalReaderProps {
 // Reading never loses your place in the feed.
 export function PortalReader({ communities, now, feed, openId }: PortalReaderProps) {
   return (
-    <div className="mx-auto flex max-w-[1440px] items-start gap-5 px-5 pb-9 pt-[22px]">
+    <main id="main" tabIndex={-1} className="mx-auto flex max-w-[1440px] items-start gap-5 px-5 pb-9 pt-[22px]">
       <div className="sticky top-24 flex-none">
         <WorldsRail communities={communities} active={null} />
       </div>
@@ -30,6 +30,6 @@ export function PortalReader({ communities, now, feed, openId }: PortalReaderPro
           <div className="card p-8 text-center text-sm text-neutral-500">No portal is open yet.</div>
         )}
       </section>
-    </div>
+    </main>
   )
 }

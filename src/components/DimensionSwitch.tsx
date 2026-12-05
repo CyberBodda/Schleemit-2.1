@@ -30,11 +30,12 @@ export function DimensionSwitch() {
     >
       <span className="knob">
         <svg width="32" height="32" viewBox="-16 -16 32 32" aria-hidden="true">
-          <circle r="15" fill={knob.fill} stroke={knob.stroke} strokeWidth={knob.strokeWidth} />
+          {/* Colours as styles, not attributes: a style change can fade, an attribute change snaps */}
+          <circle r="15" style={{ fill: knob.fill, stroke: knob.stroke, strokeWidth: knob.strokeWidth }} />
           {ARMS.map((rot, i) => (
-            <path key={rot} d={spiralArm(rot, 1.4, 12.5, 1.05)} fill="none" stroke={knob.arms[i]} strokeWidth="2.4" strokeLinecap="round" />
+            <path key={rot} d={spiralArm(rot, 1.4, 12.5, 1.05)} fill="none" style={{ stroke: knob.arms[i] }} strokeWidth="2.4" strokeLinecap="round" />
           ))}
-          <circle r="2.6" fill={knob.core} />
+          <circle r="2.6" style={{ fill: knob.core }} />
         </svg>
       </span>
     </button>

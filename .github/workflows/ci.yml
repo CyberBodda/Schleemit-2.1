@@ -1,0 +1,74 @@
+# Runs on every push to main and on every pull request.
+# Two jobs run side by side on fresh Ubuntu machines GitHub lends us.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older, still-running check
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (types, lint, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm # reuse downloaded packages between runs
+      - run: npm ci # installs exactly what package-lock.json says
+      - run: npx tsc -b
+      - run: npx eslint .
+      - run: npm test
+      - run: npx vite build # proves the production bundle still builds
+
+  server:
+    name: Server (types + tests with Postgres)
+    runs-on: ubuntu-latest
+
+    # A service container: GitHub starts a real Postgres next to our job and
+    # tears it down afterwards. This is the CI version of the Postgres on your Mac.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: schleemit
+        ports:
+          - 5432:5432
+        # Don't start the steps until Postgres answers "ready"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Same variable your .env sets. The tests add "_test" to the database name
+      # themselves (vitest.config.ts), so this never touches a "real" database.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/schleemit
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      # src/generated is git-ignored, so a fresh checkout has no Prisma client yet
+      - run: npx prisma generate
+      - run: npm run typecheck
+      # global-setup.ts creates schleemit_test and applies the migrations
+      - run: npm test

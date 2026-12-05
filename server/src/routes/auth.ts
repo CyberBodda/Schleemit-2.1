@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { hashPassword, verifyPassword } from '../auth/password.ts'
 import { endSession, startSession } from '../auth/session.ts'
 import { prisma } from '../db.ts'
+import { loginLimiter, signupLimiter } from '../rateLimit.ts'
 
 export const authRouter = Router()
 
@@ -33,7 +34,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 // POST /api/auth/signup
-authRouter.post('/signup', async (req, res) => {
+authRouter.post('/signup', signupLimiter, async (req, res) => {
   const result = signupSchema.safeParse(req.body)
   if (!result.success) {
     res.status(400).json({ error: result.error.issues[0]?.message ?? 'Invalid sign up' })
@@ -60,7 +61,7 @@ authRouter.post('/signup', async (req, res) => {
 })
 
 // POST /api/auth/login
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimiter, async (req, res) => {
   const result = loginSchema.safeParse(req.body)
   if (!result.success) {
     res.status(400).json({ error: 'Enter your username and password' })

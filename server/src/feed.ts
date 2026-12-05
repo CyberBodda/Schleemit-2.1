@@ -1,16 +1,17 @@
 import { z } from 'zod'
 import { prisma } from './db.ts'
+import { singleLine } from './sanitize.ts'
 import { Prisma } from './generated/prisma/client.ts'
 
 // What the browser may ask for: GET /api/posts?sort=top&community=webdev&q=react&limit=10&cursor=...
 export const feedQuerySchema = z.object({
   sort: z.enum(['hot', 'new', 'top']).default('hot'),
-  community: z.string().trim().min(1).optional(),
+  community: z.string().trim().min(1).max(50).optional(),
   // Only this user's posts (the profile page)
-  author: z.string().trim().min(1).optional(),
-  q: z.string().trim().max(100).optional(),
+  author: z.string().trim().min(1).max(50).optional(),
+  q: singleLine().pipe(z.string().max(100)).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(10),
-  cursor: z.string().optional(),
+  cursor: z.string().max(500).optional(),
 })
 export type FeedQuery = z.infer<typeof feedQuerySchema>
 

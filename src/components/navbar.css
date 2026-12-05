@@ -2,21 +2,30 @@
    flat colour with 2.5-3px near-black outlines and hard offset shadows.
    Everything reads CSS variables: .navbar holds day, .dark .navbar holds night. */
 
+/* The "Open a portal" button is a gradient by day and flat lime at night. A gradient can't
+   fade, but its colours can, once the browser knows they are colours: @property tells it. */
+@property --cta-a { syntax: '<color>'; inherits: true; initial-value: #ff9be3; }
+@property --cta-b { syntax: '<color>'; inherits: true; initial-value: #ffb8e6; }
+@property --cta-c { syntax: '<color>'; inherits: true; initial-value: #ffd6c4; }
+
 .navbar {
-  --bar-bg: rgba(255, 255, 255, .72);
+  --bar-bg: rgba(255, 255, 255, .86); /* .72 let the pink sky through: wordmark and links fell below 4.5:1 */
   --bar-border: rgba(216, 198, 251, .9);
   --bar-shadow: 0 10px 30px -14px rgba(160, 60, 200, .35);
   --ink: #2a1650;
   --ink-2: #6b5c99;
   --brand: #9a22bd; /* "schleem" */
-  --brand-2: #e8590c; /* "it" */
+  --brand-2: #b83a08; /* "it" (was #e8590c: 2.5:1 on the bar; this is 4.8:1) */
   --field-bg: #ffffff;
   --field-border: #e2d2ff;
   --field-focus: #ff9be3;
   --ghost-border: #b02fd0;
   --ghost-ink: #9a22bd;
   --ghost-hover: #f6ecff;
-  --cta-bg: linear-gradient(135deg, #ff9be3 0%, #ffb8e6 55%, #ffd6c4 100%);
+  --cta-a: #ff9be3;
+  --cta-b: #ffb8e6;
+  --cta-c: #ffd6c4;
+  --cta-bg: linear-gradient(135deg, var(--cta-a) 0%, var(--cta-b) 55%, var(--cta-c) 100%);
   --cta-ink: #2a1650;
   --cta-glow: 0 8px 22px -8px rgba(255, 79, 216, .6);
   --icon-bg: #f6ecff;
@@ -36,7 +45,9 @@
   --ghost-border: #05070f;
   --ghost-ink: #f2f7e9;
   --ghost-hover: #2a3870;
-  --cta-bg: #a6e22e;
+  --cta-a: #a6e22e; /* the same gradient, all lime: it looks flat */
+  --cta-b: #a6e22e;
+  --cta-c: #a6e22e;
   --cta-ink: #05070f;
   --cta-glow: 3px 3px 0 #05070f;
   --icon-bg: #1f2a55;
@@ -180,7 +191,7 @@
 /* ---------- The dimension shift switch (INSTRUCTIONS.txt section 6) ---------- */
 .navbar .shift { position: relative; flex: none; width: 72px; height: 40px; padding: 0; border-radius: 999px; cursor: pointer; overflow: hidden; }
 .navbar .shift { border: 1px solid rgba(255,255,255,.95); background: #0b1026; box-shadow: inset 0 2px 6px rgba(160,60,200,.25), 0 6px 16px -8px rgba(200,40,170,.6); }
-.dark .navbar .shift { border: 2.5px solid #05070f; box-shadow: 3px 3px 0 #05070f; }
+.dark .navbar .shift { border: 2.5px solid #05070f; box-shadow: inset 0 2px 6px rgba(160,60,200,0), 3px 3px 0 #05070f; } /* two shadows, like day, so they can blend */
 /* The day gradient sits on its own layer that fades out, because a gradient can't
    transition into a flat colour */
 .navbar .shift::before {
@@ -328,7 +339,15 @@ html.morphing .morph-stage { opacity: 0; pointer-events: none; }
 /* While the dimension changes, colours fade instead of snapping (useDimension adds this class briefly) */
 .theme-transition, .theme-transition *, .theme-transition *::before, .theme-transition *::after {
   transition: background-color .35s ease, color .35s ease, border-color .35s ease,
-    fill .35s ease, stroke .35s ease, box-shadow .35s ease !important;
+    fill .35s ease, stroke .35s ease, box-shadow .35s ease, text-shadow .35s ease,
+    border-width .35s ease, backdrop-filter .35s ease, -webkit-backdrop-filter .35s ease !important;
+}
+/* The button's gradient colours are declared on .navbar, so they fade there once and every
+   child simply inherits the in-between colour (no need for each element to fade them too) */
+.theme-transition .navbar {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, box-shadow .35s ease,
+    border-width .35s ease, backdrop-filter .35s ease, -webkit-backdrop-filter .35s ease,
+    --cta-a .35s ease, --cta-b .35s ease, --cta-c .35s ease !important;
 }
 /* ...but the switch keeps its own slide and fade, or the rule above would cut them short */
 .theme-transition .navbar .knob { transition: transform .6s cubic-bezier(.65,0,.35,1) !important; }

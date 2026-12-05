@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/session.ts'
 import { prisma } from '../db.ts'
 import { decodeCursor, feedQuerySchema, findFeedPage } from '../feed.ts'
 import type { Prisma } from '../generated/prisma/client.ts'
+import { multiLine, singleLine } from '../sanitize.ts'
 
 export const postsRouter = Router()
 
@@ -80,12 +81,14 @@ async function recalculatePostScore(tx: Prisma.TransactionClient, postId: string
 }
 
 // The rules for each field, shared by creating and editing
-const titleSchema = z.string().trim().min(1, 'Title is required').max(300, 'Title is too long')
-const bodySchema = z.string().trim().max(10_000, 'Body is too long')
+const titleSchema = singleLine().pipe(
+  z.string().min(1, 'Title is required').max(300, 'Title is too long'),
+)
+const bodySchema = multiLine().pipe(z.string().max(10_000, 'Body is too long'))
 
 // What the browser must send to create a post
 const createPostSchema = z.object({
-  subreddit: z.string().trim().min(1, 'Choose a community'),
+  subreddit: singleLine().pipe(z.string().min(1, 'Choose a community')),
   title: titleSchema,
   body: bodySchema.optional(),
 })

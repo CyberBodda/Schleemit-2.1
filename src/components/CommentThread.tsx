@@ -87,7 +87,7 @@ function CommentItem({
           onClick={() => setIsCollapsed((c) => !c)}
           aria-expanded={!isCollapsed}
           aria-label={isCollapsed ? 'Expand thread' : 'Collapse thread'}
-          className="w-4 rounded font-mono font-bold text-neutral-500 hover:text-neutral-900"
+          className="size-6 rounded font-mono font-bold text-neutral-500 hover:text-neutral-900"
         >
           {isCollapsed ? '+' : '–'}
         </button>
@@ -127,7 +127,7 @@ function CommentItem({
                 value={editText}
                 onChange={(e) => setEditText(e.target.value)}
                 aria-label="Edit comment"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500"
               />
               <div className="flex gap-2">
                 <button
@@ -225,7 +225,7 @@ function CommentItem({
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Write a reply..."
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500"
               />
               {error && (
                 <p role="alert" className="text-xs text-red-600">

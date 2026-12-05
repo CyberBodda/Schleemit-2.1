@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
 import { createPost, type NewPost } from './api/posts.ts'
@@ -31,11 +31,22 @@ import './index.css'
 function NotFound() {
   return (
     <div className="card p-8 text-center text-sm text-neutral-500">
-      <p className="mb-3">There is nothing at this address.</p>
+      <h1 className="mb-3 text-base font-normal">There is nothing at this address.</h1>
       <Link to="/" className="font-semibold text-orange-700 hover:underline">
         ← Back to feed
       </Link>
     </div>
+  )
+}
+
+// The feed pages have no visible title (the sort tabs are the heading), but every page needs
+// one h1 so screen-reader users can find the top of the page and jump between headings.
+function FeedPage({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <>
+      <h1 className="sr-only">{title}</h1>
+      {children}
+    </>
   )
 }
 
@@ -135,9 +146,9 @@ function App() {
 
   const routes = (
     <Routes>
-      <Route path="/" element={feed} />
+      <Route path="/" element={<FeedPage title="The feed">{feed}</FeedPage>} />
       {/* The plain, paged feed: the "See all" destination in every dimension */}
-      <Route path="/feed" element={feed} />
+      <Route path="/feed" element={<FeedPage title="All portals">{feed}</FeedPage>} />
       <Route path="/c/:name" element={<CommunityPage name={selectedSubreddit ?? ''}>{feed}</CommunityPage>} />
       <Route path="/u/:username" element={<ProfilePage now={now} />} />
       <Route path="/posts/:postId" element={<PostPage now={now} />} />
@@ -155,6 +166,9 @@ function App() {
   return (
     <div className="min-h-screen">
       <Sky />
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -178,7 +192,7 @@ function App() {
           openId={readerPick ?? posts[0]?.id ?? null}
         />
       ) : (
-        <main className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
+        <main id="main" tabIndex={-1} className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
           {/* The address decides which page shows here. The header, sidebar and
               all our state stay put while this part changes. */}
           <div>{routes}</div>
