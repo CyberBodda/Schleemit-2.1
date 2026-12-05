@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Route, Routes, useNavigate } from 'react-router'
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { createPost, fetchPosts, type NewPost } from './api/posts.ts'
+import { useAuth } from './auth/auth-context.ts'
+import { AuthPage } from './components/AuthPage.tsx'
 import { CreatePostModal } from './components/CreatePostModal.tsx'
 import { FeedColumn } from './components/FeedColumn.tsx'
 import { Header } from './components/Header.tsx'
@@ -45,6 +47,8 @@ function App() {
   const queryClient = useQueryClient()
   // navigate('/posts/abc') changes the address and shows that page, without a reload
   const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
 
   // Ask the API for the posts. TanStack Query runs fetchPosts, keeps the answer
   // in a cache under the key ['posts'], and tracks loading and error for us.
@@ -117,7 +121,7 @@ function App() {
   const handleAddComment = (postId: string, body: string, parentId?: string) => {
     const newComment: Comment = {
       id: crypto.randomUUID(),
-      author: 'you',
+      author: user?.username ?? 'you',
       body,
       timeAgo: 'Just now',
       score: 1,
@@ -132,6 +136,16 @@ function App() {
     })
   }
 
+  // Posting needs an account. Anyone else is sent to log in and then brought back.
+  // (The server checks this too: this is only the friendly version.)
+  const openCreateModal = () => {
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname } })
+      return
+    }
+    setIsCreateModalOpen(true)
+  }
+
   return (
     <div className="min-h-screen bg-neutral-100">
       <Header
@@ -142,7 +156,7 @@ function App() {
           setSelectedSubreddit(null)
           navigate('/')
         }}
-        onCreateClick={() => setIsCreateModalOpen(true)}
+        onCreateClick={openCreateModal}
       />
 
       <main className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:gap-6 md:p-6 md:grid-cols-[1fr_280px]">
@@ -184,6 +198,8 @@ function App() {
                 />
               }
             />
+            <Route path="/login" element={<AuthPage mode="login" />} />
+            <Route path="/signup" element={<AuthPage mode="signup" />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
@@ -195,7 +211,7 @@ function App() {
             setSelectedSubreddit(sub)
             navigate('/')
           }}
-          onCreateClick={() => setIsCreateModalOpen(true)}
+          onCreateClick={openCreateModal}
         />
       </main>
 

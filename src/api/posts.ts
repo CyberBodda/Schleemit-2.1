@@ -1,4 +1,5 @@
 import type { Post } from '../types/schleemit.ts'
+import { postJson } from './http.ts'
 
 export interface NewPost {
   subreddit: string
@@ -14,18 +15,8 @@ export async function fetchPosts(): Promise<Post[]> {
   return res.json()
 }
 
-export async function createPost(post: NewPost): Promise<Post> {
-  const res = await fetch('/api/posts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(post),
-  })
-  if (!res.ok) {
-    // Our server explains what was wrong, e.g. { "error": "Title is required" }
-    const data: { error?: string } | null = await res.json().catch(() => null)
-    throw new Error(data?.error ?? `Could not create the post (error ${res.status})`)
-  }
-  return res.json()
+export function createPost(post: NewPost): Promise<Post> {
+  return postJson<Post>('/api/posts', post)
 }
 
 // Thrown when the server says a post doesn't exist (404)

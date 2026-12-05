@@ -21,3 +21,9 @@ export interface Post {
 export type SortOption = 'hot' | 'new' | 'top'
 
 export type Vote = 'up' | 'down'
+
+// The logged-in user, as the server describes them
+export interface User {
+  id: string
+  username: string
+}

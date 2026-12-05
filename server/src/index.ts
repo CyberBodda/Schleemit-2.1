@@ -1,13 +1,18 @@
+import cookieParser from 'cookie-parser'
 import express from 'express'
+import { loadUser } from './auth/session.ts'
+import { authRouter } from './routes/auth.ts'
 import { postsRouter } from './routes/posts.ts'
 
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
 
-// Read JSON request bodies into req.body
-app.use(express.json())
+// Middleware runs on every request, in this order, before the route handlers
+app.use(express.json()) // read JSON request bodies into req.body
+app.use(cookieParser()) // read cookies into req.cookies
+app.use(loadUser) // if the cookie is a live session, set req.user
 
-// Any request starting with /api/posts is handled by postsRouter
+app.use('/api/auth', authRouter)
 app.use('/api/posts', postsRouter)
 
 app.listen(port, (error) => {

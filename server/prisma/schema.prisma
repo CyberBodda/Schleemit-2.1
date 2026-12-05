@@ -10,11 +10,15 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
+  id           String   @id @default(uuid())
+  username     String   @unique
+  // The argon2 hash of the password, never the password itself.
+  // Optional because the seeded demo users are not real accounts.
+  passwordHash String?  @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
 
-  posts Post[]
+  posts    Post[]
+  sessions Session[]
 
   @@map("users")
 }
@@ -42,4 +46,18 @@ model Post {
   community   Community @relation(fields: [communityId], references: [id])
 
   @@map("posts")
+}
+
+// One row per logged-in browser. The cookie holds a random token, and this table
+// holds only a hash of it, so a leaked database can't be used to impersonate anyone.
+model Session {
+  id        String   @id // sha256 of the token in the cookie
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
 }

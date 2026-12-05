@@ -1,12 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { requireAuth } from '../auth/session.ts'
 import { prisma } from '../db.ts'
 import type { Prisma } from '../generated/prisma/client.ts'
 
 export const postsRouter = Router()
 
-// Load the author and community rows along with each post
-const withNames = { author: true, community: true } as const
+// Load the author and community along with each post. For the author we select
+// only the username, so the password hash never leaves the database.
+const withNames = { author: { select: { username: true } }, community: true } as const
 type PostWithNames = Prisma.PostGetPayload<{ include: typeof withNames }>
 
 // Turn a database row into the shape the frontend's Post type expects
@@ -30,9 +32,6 @@ const createPostSchema = z.object({
   body: z.string().trim().max(10_000, 'Body is too long').optional(),
 })
 
-// Everyone posts as this user until we add accounts in Milestone 3
-const PLACEHOLDER_USERNAME = 'you'
-
 // GET /posts: every post, newest first
 postsRouter.get('/', async (_req, res) => {
   const posts = await prisma.post.findMany({
@@ -55,8 +54,9 @@ postsRouter.get('/:id', async (req, res) => {
   res.json(toApiPost(post))
 })
 
-// POST /posts: create a post
-postsRouter.post('/', async (req, res) => {
+// POST /posts: create a post. requireAuth answers 401 before our code runs if
+// nobody is logged in.
+postsRouter.post('/', requireAuth, async (req, res) => {
   const result = createPostSchema.safeParse(req.body)
   if (!result.success) {
     res.status(400).json({ error: result.error.issues[0]?.message ?? 'Invalid post' })
@@ -75,12 +75,8 @@ postsRouter.post('/', async (req, res) => {
       title,
       body: body || null,
       community: { connect: { id: community.id } },
-      author: {
-        connectOrCreate: {
-          where: { username: PLACEHOLDER_USERNAME },
-          create: { username: PLACEHOLDER_USERNAME },
-        },
-      },
+      // The author is whoever is logged in. The browser can't choose it.
+      author: { connect: { id: req.user!.id } },
     },
     include: withNames,
   })
