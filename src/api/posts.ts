@@ -1,4 +1,4 @@
-import type { Post, Vote } from '../types/schleemit.ts'
+import type { FeedPage, FeedParams, Post, Vote } from '../types/schleemit.ts'
 import { postJson, sendJson } from './http.ts'
 
 export interface NewPost {
@@ -9,8 +9,13 @@ export interface NewPost {
 
 // fetch() only throws when the network itself fails. A 400 or 500 reply still
 // counts as a "successful" fetch, so we check res.ok ourselves.
-export async function fetchPosts(): Promise<Post[]> {
-  const res = await fetch('/api/posts')
+// One page of the feed. `cursor` is the bookmark from the previous page (null = first page).
+export async function fetchPostsPage(params: FeedParams, cursor: string | null): Promise<FeedPage> {
+  const query = new URLSearchParams({ sort: params.sort })
+  if (params.community) query.set('community', params.community)
+  if (params.search) query.set('q', params.search)
+  if (cursor) query.set('cursor', cursor)
+  const res = await fetch(`/api/posts?${query}`) // URLSearchParams escapes the text for us
   if (!res.ok) throw new Error(`Could not load posts (error ${res.status})`)
   return res.json()
 }

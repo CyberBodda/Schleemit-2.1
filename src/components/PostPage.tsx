@@ -41,7 +41,7 @@ export function PostPage({ now }: PostPageProps) {
       navigate('/')
       // The post is gone: forget our copy, and refresh the feed so it disappears there too
       queryClient.removeQueries({ queryKey: ['posts', postId], exact: true })
-      await queryClient.invalidateQueries({ queryKey: ['posts'], exact: true })
+      await queryClient.invalidateQueries({ queryKey: ['posts', 'list'] })
     },
   })
 

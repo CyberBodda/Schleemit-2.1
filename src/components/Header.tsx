@@ -38,7 +38,7 @@ export function Header({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search posts or subreddits..."
+            placeholder="Search post titles..."
             className="w-full rounded-full border border-neutral-200 bg-neutral-100 px-4 py-1.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-orange-500 focus:bg-white focus:outline-none"
           />
         </div>

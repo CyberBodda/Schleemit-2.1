@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
-import { createPost, fetchPosts, type NewPost } from './api/posts.ts'
+import { createPost, type NewPost } from './api/posts.ts'
 import { useAuth } from './auth/auth-context.ts'
 import { AuthPage } from './components/AuthPage.tsx'
 import { EditPostPage } from './components/EditPostPage.tsx'
@@ -14,6 +14,8 @@ import { PostPage } from './components/PostPage.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
 import { useCommunities } from './hooks/useCommunities.ts'
+import { useDebouncedValue } from './hooks/useDebouncedValue.ts'
+import { useFeed } from './hooks/useFeed.ts'
 import { useNow } from './hooks/useNow.ts'
 import { usePostVoting } from './hooks/usePostVoting.ts'
 import type { SortOption } from './types/schleemit.ts'
@@ -38,10 +40,6 @@ function App() {
   const location = useLocation()
   const { user } = useAuth()
 
-  // Ask the API for the posts. TanStack Query runs fetchPosts, keeps the answer
-  // in a cache under the key ['posts'], and tracks loading and error for us.
-  const postsQuery = useQuery({ queryKey: ['posts'], queryFn: fetchPosts })
-
   // Sending a new post to the API
   const createPostMutation = useMutation({
     mutationFn: createPost,
@@ -60,28 +58,10 @@ function App() {
   // The current time, refreshed every minute
   const now = useNow()
 
-  const posts = useMemo(() => postsQuery.data ?? [], [postsQuery.data])
-
-  const visiblePosts = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    const filtered = posts.filter((p) => {
-      if (selectedSubreddit && p.subreddit !== selectedSubreddit) return false
-      if (!query) return true
-      return (
-        p.title.toLowerCase().includes(query) ||
-        p.subreddit.toLowerCase().includes(query) ||
-        p.author.toLowerCase().includes(query)
-      )
-    })
-
-    return [...filtered].sort((a, b) => {
-      if (sortBy === 'new') return b.createdAt - a.createdAt
-      if (sortBy === 'top') return b.score - a.score
-      const ageHoursA = Math.max(1, (now - a.createdAt) / 3_600_000)
-      const ageHoursB = Math.max(1, (now - b.createdAt) / 3_600_000)
-      return b.score / ageHoursB - a.score / ageHoursA
-    })
-  }, [posts, searchQuery, sortBy, selectedSubreddit, now])
+  // Sorting, filtering and searching now happen on the server. We only describe
+  // what we want; changing any of these makes useFeed fetch a different list.
+  const search = useDebouncedValue(searchQuery.trim()) // wait until typing pauses
+  const { query: feedQuery, posts } = useFeed({ sort: sortBy, community: selectedSubreddit, search })
 
   // Returns a promise so the modal can wait for the server, and show an error
   // if the server says no
@@ -104,14 +84,20 @@ function App() {
   // The same feed is shown on the home page and inside each community page
   const feed = (
     <FeedColumn
-      posts={visiblePosts}
+      posts={posts}
       now={now}
-      isLoading={postsQuery.isPending}
+      isLoading={feedQuery.isPending}
       errorMessage={
         // If a refresh fails we keep showing the posts we already have
-        postsQuery.isError && !postsQuery.data ? postsQuery.error.message : null
+        feedQuery.isError && !feedQuery.data ? feedQuery.error.message : null
       }
-      onRetry={() => void postsQuery.refetch()}
+      onRetry={() => void feedQuery.refetch()}
+      hasMore={feedQuery.hasNextPage}
+      isLoadingMore={feedQuery.isFetchingNextPage}
+      loadMoreError={feedQuery.isFetchNextPageError ? feedQuery.error?.message ?? 'Could not load more' : null}
+      onLoadMore={() => void feedQuery.fetchNextPage()}
+      isRefreshing={feedQuery.isPlaceholderData}
+      searchText={search}
       onVote={toggleVote}
       sortBy={sortBy}
       onSortChange={setSortBy}

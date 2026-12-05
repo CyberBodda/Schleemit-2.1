@@ -58,7 +58,7 @@ function EditPostForm({ post }: { post: Post }) {
     mutationFn: () => updatePost(post.id, { title, body }),
     onSuccess: async (updated) => {
       queryClient.setQueryData(['posts', post.id], updated)
-      await queryClient.invalidateQueries({ queryKey: ['posts'], exact: true })
+      await queryClient.invalidateQueries({ queryKey: ['posts', 'list'] })
       navigate(`/posts/${post.id}`)
     },
   })

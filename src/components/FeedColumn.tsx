@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Postcard } from './Postcard.tsx'
 import type { Post, SortOption, Vote } from '../types/schleemit.ts'
 import { formatTimeAgo } from '../utils/time.ts'
@@ -9,6 +10,13 @@ interface FeedColumnProps {
   isLoading: boolean
   errorMessage: string | null
   onRetry: () => void
+  hasMore: boolean
+  isLoadingMore: boolean
+  loadMoreError: string | null
+  onLoadMore: () => void
+  // True while a new sort or search is loading and the old list is still on screen
+  isRefreshing: boolean
+  searchText: string
   onVote: (post: Post, direction: Vote) => void
   sortBy: SortOption
   onSortChange: (sort: SortOption) => void
@@ -28,12 +36,31 @@ export function FeedColumn({
   isLoading,
   errorMessage,
   onRetry,
+  hasMore,
+  isLoadingMore,
+  loadMoreError,
+  onLoadMore,
+  isRefreshing,
+  searchText,
   onVote,
   sortBy,
   onSortChange,
   onPostClick,
   onCommentClick,
 }: FeedColumnProps) {
+  // Infinite scroll: an invisible marker under the last post. When it scrolls into
+  // view, load the next page. (The button below does the same, for keyboards.)
+  const marker = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = marker.current
+    if (!el || !hasMore || isLoadingMore || loadMoreError) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) onLoadMore()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasMore, isLoadingMore, loadMoreError, onLoadMore, posts.length])
+
   return (
     <section className="space-y-4">
       {/* Sort bar */}
@@ -69,9 +96,11 @@ export function FeedColumn({
           </button>
         </div>
       ) : posts.length === 0 ? (
-        <div className={messageCard}>No posts match your search.</div>
+        <div className={messageCard}>
+          {searchText ? `No posts match "${searchText}".` : 'No posts here yet.'}
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className={`space-y-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           {posts.map((post) => (
             <Postcard
               key={post.id}
@@ -88,6 +117,23 @@ export function FeedColumn({
               onCommentClick={() => onCommentClick?.(post.id)}
             />
           ))}
+          {hasMore && (
+            <div ref={marker} className="py-2 text-center">
+              {loadMoreError && (
+                <p role="alert" className="mb-2 text-xs text-red-600">
+                  {loadMoreError}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={onLoadMore}
+                disabled={isLoadingMore}
+                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-60"
+              >
+                {isLoadingMore ? 'Loading…' : loadMoreError ? 'Try again' : 'Load more'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

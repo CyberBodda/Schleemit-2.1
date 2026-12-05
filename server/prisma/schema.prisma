@@ -1,12 +1,16 @@
 // Generates the typed client our server code will import
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  // Lets the schema list Postgres extensions (we use pg_trgm for search)
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 // The connection URL lives in prisma.config.ts, which reads it from .env
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  // pg_trgm lets a normal index speed up ILIKE '%text%' searches
+  extensions = [pg_trgm]
 }
 
 model User {
@@ -57,9 +61,26 @@ model Post {
   communityId String    @map("community_id")
   community   Community @relation(fields: [communityId], references: [id])
 
+  // The sum of this post's votes and the "hot" ranking built from it. They are
+  // copies of facts that live in post_votes, kept in columns so the feed can sort
+  // and index by them instead of adding up every vote on every request.
+  // Only recalculatePostScore() in routes/posts.ts writes them, always together.
+  score Int   @default(0)
+  hot   Float @default(0)
+
   votes    PostVote[]
   comments Comment[]
 
+  // Indexes: each one matches the ORDER BY of a query we run, so Postgres can read
+  // the first 10 rows straight off the index instead of sorting every post.
+  @@index([createdAt(sort: Desc), id(sort: Desc)]) // newest first
+  @@index([communityId, createdAt(sort: Desc), id(sort: Desc)]) // newest in a community
+  @@index([score(sort: Desc), createdAt(sort: Desc), id(sort: Desc)]) // top
+  @@index([hot(sort: Desc), createdAt(sort: Desc), id(sort: Desc)]) // hot
+  @@index([communityId, score(sort: Desc), createdAt(sort: Desc), id(sort: Desc)]) // top in a community
+  @@index([communityId, hot(sort: Desc), createdAt(sort: Desc), id(sort: Desc)]) // hot in a community
+  @@index([authorId, createdAt(sort: Desc)]) // a user's posts (profile page)
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin) // search inside titles
   @@map("posts")
 }
 
@@ -121,6 +142,7 @@ model Comment {
 
   @@index([postId])
   @@index([parentId])
+  @@index([authorId, createdAt(sort: Desc)]) // a user's comments (profile page)
   @@map("comments")
 }
 

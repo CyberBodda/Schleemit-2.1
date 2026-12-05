@@ -2,6 +2,7 @@ import { Router, type Response } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../auth/session.ts'
 import { prisma } from '../db.ts'
+import { decodeCursor, feedQuerySchema, findFeedPage } from '../feed.ts'
 import type { Prisma } from '../generated/prisma/client.ts'
 
 export const postsRouter = Router()
@@ -14,32 +15,26 @@ type PostWithNames = Prisma.PostGetPayload<{ include: typeof withNames }>
 type UserVote = 'up' | 'down' | null
 
 // Turn a database row into the shape the frontend's Post type expects.
-// The score and the viewer's own vote are worked out from post_votes by the caller.
-function toApiPost(post: PostWithNames, score: number, userVote: UserVote, commentCount: number) {
+// The viewer's own vote and the comment count are worked out by the caller.
+function toApiPost(post: PostWithNames, userVote: UserVote, commentCount: number) {
   return {
     id: post.id,
     subreddit: post.community.name,
     title: post.title,
     body: post.body ?? undefined,
     author: post.author.username,
-    score,
+    score: post.score,
     userVote,
     commentCount,
     createdAt: post.createdAt.getTime(),
   }
 }
 
-// Score = the sum of every vote on the post (+1 and -1). We never store the score
-// itself: a stored counter can drift out of sync, a sum over the votes can't.
-// One grouped query covers the whole list, so it's 2 extra queries, not 1 per post.
+// Add the viewer's own vote and the comment count to each post.
+// The score needs no query: it is a stored column (see recalculatePostScore).
+// Each lookup below is one grouped query for the whole list, not one per post.
 async function withVotes(posts: PostWithNames[], viewerId: string | undefined) {
   const ids = posts.map((post) => post.id)
-  const sums = await prisma.postVote.groupBy({
-    by: ['postId'],
-    where: { postId: { in: ids } },
-    _sum: { value: true },
-  })
-  const scores = new Map<string, number>(sums.map((row) => [row.postId, row._sum.value ?? 0]))
 
   // How many comments each post has (replies included): one grouped count
   const counts = await prisma.comment.groupBy({
@@ -58,13 +53,30 @@ async function withVotes(posts: PostWithNames[], viewerId: string | undefined) {
   return posts.map((post) => {
     const value = myVotes.get(post.id)
     const userVote = value === 1 ? 'up' : value === -1 ? 'down' : null
-    return toApiPost(post, scores.get(post.id) ?? 0, userVote, commentCounts.get(post.id) ?? 0)
+    return toApiPost(post, userVote, commentCounts.get(post.id) ?? 0)
   })
 }
 
 async function withVote(post: PostWithNames, viewerId: string | undefined) {
   const [result] = await withVotes([post], viewerId)
   return result!
+}
+
+// The post's score is the sum of its votes, and "hot" is built from the score. Both
+// are stored on the post so the feed can sort and index by them (see feed.ts).
+// A stored copy can drift from the truth if it is ever nudged ("+1") and a request
+// fails or repeats. So we never nudge: after every change to the votes we
+// RECOMPUTE both from post_votes, inside the same transaction as the change.
+// The hot formula is Reddit's: log of the score, plus the post's age in 45000-second
+// steps. It is written in the migration backfill too: keep the two in step.
+async function recalculatePostScore(tx: Prisma.TransactionClient, postId: string) {
+  await tx.$executeRaw`
+    UPDATE posts p
+    SET score = t.total,
+        hot = sign(t.total::float8) * log(greatest(abs(t.total::float8), 1))
+              + extract(epoch FROM p.created_at) / 45000.0
+    FROM (SELECT COALESCE(SUM(value), 0)::int AS total FROM post_votes WHERE post_id = ${postId}) t
+    WHERE p.id = ${postId}`
 }
 
 // The rules for each field, shared by creating and editing
@@ -84,13 +96,28 @@ const updatePostSchema = z.object({
   body: bodySchema.optional(),
 })
 
-// GET /posts: every post, newest first
+// GET /posts: one page of the feed. The sort, the community, the search text and
+// the page size all arrive in the address (?sort=top&community=webdev&q=react).
 postsRouter.get('/', async (req, res) => {
-  const posts = await prisma.post.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: withNames,
-  })
-  res.json(await withVotes(posts, req.user?.id))
+  const query = feedQuerySchema.safeParse(req.query)
+  if (!query.success) {
+    res.status(400).json({ error: query.error.issues[0]?.message ?? 'Invalid query' })
+    return
+  }
+  const cursor = query.data.cursor ? decodeCursor(query.data.cursor, query.data.sort) : null
+  if (query.data.cursor && !cursor) {
+    res.status(400).json({ error: 'Invalid cursor' })
+    return
+  }
+
+  // Step 1: SQL decides WHICH posts, in what order. Step 2: Prisma loads them.
+  const { ids, nextCursor } = await findFeedPage(query.data, cursor)
+  const loaded = await prisma.post.findMany({ where: { id: { in: ids } }, include: withNames })
+  const byId = new Map(loaded.map((post) => [post.id, post]))
+  // findMany doesn't keep our order, so put the posts back in the SQL order
+  const posts = ids.flatMap((id) => byId.get(id) ?? [])
+
+  res.json({ posts: await withVotes(posts, req.user?.id), nextCursor })
 })
 
 // GET /posts/:id: one post. The :id part of the address arrives in req.params.
@@ -122,17 +149,22 @@ postsRouter.post('/', requireAuth, async (req, res) => {
     return
   }
 
-  const post = await prisma.post.create({
-    data: {
-      title,
-      body: body || null,
-      community: { connect: { id: community.id } },
-      // The author is whoever is logged in. The browser can't choose it.
-      author: { connect: { id: req.user!.id } },
-      // Like Reddit, your own post starts with your upvote
-      votes: { create: { value: 1, user: { connect: { id: req.user!.id } } } },
-    },
-    include: withNames,
+  // One transaction: the post, its first vote and its score succeed or fail together
+  const post = await prisma.$transaction(async (tx) => {
+    const created = await tx.post.create({
+      data: {
+        title,
+        body: body || null,
+        community: { connect: { id: community.id } },
+        // The author is whoever is logged in. The browser can't choose it.
+        author: { connect: { id: req.user!.id } },
+        // Like Reddit, your own post starts with your upvote
+        votes: { create: { value: 1, user: { connect: { id: req.user!.id } } } },
+      },
+    })
+    await recalculatePostScore(tx, created.id)
+    // Read it back so the response carries the freshly stored score
+    return tx.post.findUniqueOrThrow({ where: { id: created.id }, include: withNames })
   })
   res.status(201).json(await withVote(post, req.user!.id))
 })
@@ -205,25 +237,35 @@ postsRouter.put<{ id: string }>('/:id/vote', requireAuth, async (req, res) => {
   const postId = req.params.id
   const userId = req.user!.id
 
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } })
-  if (!post) {
+  const score = await prisma.$transaction(async (tx) => {
+    // Lock the post's row first. Two people voting at the same moment then take
+    // turns, and the second one's recalculation sees the first one's vote.
+    // Without the lock, both could add up the votes before seeing each other's and
+    // the stored score would end up one short. An empty answer = no such post.
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM posts WHERE id = ${postId} FOR UPDATE`
+    if (locked.length === 0) return null
+
+    if (vote === null) {
+      await tx.postVote.deleteMany({ where: { userId, postId } })
+    } else {
+      const value = vote === 'up' ? 1 : -1
+      // upsert = insert, or if (user, post) already exists, update. The composite
+      // primary key makes "already exists" a database fact, not a guess.
+      await tx.postVote.upsert({
+        where: { userId_postId: { userId, postId } },
+        create: { userId, postId, value },
+        update: { value },
+      })
+    }
+    await recalculatePostScore(tx, postId)
+    const updated = await tx.post.findUniqueOrThrow({ where: { id: postId }, select: { score: true } })
+    return updated.score
+  })
+
+  if (score === null) {
     res.status(404).json({ error: 'Post not found' })
     return
   }
-
-  if (vote === null) {
-    await prisma.postVote.deleteMany({ where: { userId, postId } })
-  } else {
-    const value = vote === 'up' ? 1 : -1
-    // upsert = insert, or if (user, post) already exists, update. The composite
-    // primary key makes "already exists" a database fact, not a guess.
-    await prisma.postVote.upsert({
-      where: { userId_postId: { userId, postId } },
-      create: { userId, postId, value },
-      update: { value },
-    })
-  }
-
-  const total = await prisma.postVote.aggregate({ where: { postId }, _sum: { value: true } })
-  res.json({ score: total._sum.value ?? 0, userVote: vote })
+  res.json({ score, userVote: vote })
 })

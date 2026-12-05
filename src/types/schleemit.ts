@@ -48,3 +48,16 @@ export interface Community {
   // Whether the logged-in viewer has joined (false when logged out)
   joined: boolean
 }
+
+// One page of the feed, and the bookmark for the page after it (null = the last page)
+export interface FeedPage {
+  posts: Post[]
+  nextCursor: string | null
+}
+
+// What decides which posts the feed shows
+export interface FeedParams {
+  sort: SortOption
+  community: string | null
+  search: string
+}
