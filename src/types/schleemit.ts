@@ -86,3 +86,17 @@ export interface ProfileCommentsPage {
   comments: ProfileComment[]
   nextCursor: string | null
 }
+
+// One line in the notification bell
+export interface AppNotification {
+  id: string
+  type: 'new_comment' | 'reply' | 'new_post'
+  // The username of whoever caused it
+  actor: string
+  postId: string
+  postTitle: string
+  // The start of the comment, or null (a new post, or a comment since erased)
+  snippet: string | null
+  read: boolean
+  createdAt: number
+}

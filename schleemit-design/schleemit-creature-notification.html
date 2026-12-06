@@ -63,7 +63,9 @@
     -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
     transition: background .4s, border-color .4s;
   }
-  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; flex: none; border-radius: 14px; }
+  .brand-wrap { display: flex; align-items: center; gap: 8px; flex: none; }
+  .logo { position: relative; display: block; flex: none; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 14px; line-height: 0; }
+  .home { text-decoration: none; border-radius: 8px; }
   .logo svg { width: 60px; height: 60px; overflow: visible; }
   .wordmark { font-family: "Bowlby One", "Arial Black", sans-serif; font-size: 25px; letter-spacing: .3px; color: var(--brand); line-height: 1; }
   .wordmark .w2 { color: #E8590C; }
@@ -106,6 +108,48 @@
   .stage { transition: filter .45s; }
   .stage.shifting { filter: saturate(1.6) brightness(1.15) hue-rotate(40deg); }
   :focus-visible { outline: 2px solid #22D3EE; outline-offset: 3px; }
+
+  /* ---------- Transmissions: carried by the logo creature ---------- */
+  /* unread: the creature keeps signalling */
+  .logo .antenna circle, .logo .glimmer > circle { transform-box: fill-box; transform-origin: center; }
+  [data-theme="day"] .logo.unread .antenna circle { animation: tipglow 2.4s ease-in-out infinite; }
+  [data-theme="night"] .logo.unread .glimmer > circle { animation: spotblink 1.2s steps(1) infinite; }
+  [data-theme="night"] .logo.unread .glimmer > circle:nth-of-type(even) { animation-delay: -.6s; }
+  @keyframes tipglow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  @keyframes spotblink { 0%, 100% { fill: #67FFB5; } 50% { fill: #F5E663; } }
+  /* the slime-drop badge */
+  .sig-badge { position: absolute; top: -3px; right: -6px; z-index: 2; min-width: 21px; height: 21px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; display: none; align-items: center; justify-content: center; font: 700 11.5px/1 "Space Grotesk", system-ui, sans-serif; }
+  .logo.unread .sig-badge { display: flex; }
+  .sig-badge .drip { position: absolute; left: 4px; bottom: -6px; width: 7px; height: 9px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; background: inherit; }
+  [data-theme="day"] .sig-badge { color: #fff; background: linear-gradient(160deg, #FF8AD8, #FF4FD8 55%, #C0158F); border: 2px solid #fff; box-shadow: 0 4px 12px -3px rgba(255,79,216,.8); }
+  [data-theme="night"] .sig-badge { color: #05070F; background: #A6E22E; border: 2px solid #05070F; box-shadow: 2px 2px 0 #05070F; }
+  [data-theme="night"] .sig-badge .drip { border: 2px solid #05070F; border-top: 0; left: 3px; }
+  /* a new transmission arrives: creature hops, tips ripple (day) or zap (night), a drop falls and splats */
+  .ping, .zapsvg { position: absolute; pointer-events: none; opacity: 0; }
+  .ping { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+  [data-theme="day"] .ping { left: 33.8%; top: 16.2%; border: 2px solid #FF8AD8; }
+  [data-theme="day"] .ping.p2 { left: 67.7%; top: 17.7%; }
+  [data-theme="night"] .ping { left: 50%; top: 27%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2.5px solid #F5E663; }
+  .zapsvg { left: 0; top: -14px; width: 100%; height: auto; }
+  .logo.arrive > svg:first-child { animation: hop .55s cubic-bezier(.3,1.5,.5,1) 1; }
+  .logo.arrive .ping { animation: ripple .8s ease-out 1; }
+  .logo.arrive .ping.p2 { animation-delay: .08s; }
+  [data-theme="night"] .logo.arrive .ping.p2 { animation-delay: .18s; }
+  [data-theme="night"] .logo.arrive .zapsvg { animation: zap .6s steps(3) 1; }
+  @keyframes hop { 0%, 100% { transform: none; } 35% { transform: translateY(-6px) scale(.96, 1.06); } 70% { transform: translateY(1px) scale(1.04, .96); } }
+  @keyframes ripple { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3); } }
+  @keyframes zap { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+  @keyframes splat { 0% { transform: scale(1.45, .6); } 45% { transform: scale(.88, 1.14); } 75% { transform: scale(1.06, .95); } 100% { transform: none; } }
+  .fall { position: absolute; top: -5px; right: 0; width: 10px; height: 13px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; pointer-events: none; animation: fall .5s cubic-bezier(.55,0,.9,.5) 1 forwards; }
+  [data-theme="day"] .fall { background: #FF4FD8; box-shadow: 0 0 10px rgba(255,79,216,.9); }
+  [data-theme="night"] .fall { background: #A6E22E; border: 2px solid #05070F; }
+  @keyframes fall { 0% { opacity: 0; transform: translateY(-36px) scale(.7, 1.3); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(0) scale(.8, 1.3); } 100% { opacity: 0; transform: translateY(4px) scale(1.6, .4); } }
+  /* signed-in avatar, and who is shown when */
+  .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; padding: 0; cursor: pointer; }
+  [data-theme="day"] .avatar { border: 3px solid #fff; background: radial-gradient(circle at 35% 30%, #FFF4D6, #FFB86B 45%, #FF4FD8); box-shadow: 0 6px 16px -6px rgba(200,40,170,.6); }
+  [data-theme="night"] .avatar { border: 2.5px solid #05070F; background: radial-gradient(circle at 35% 30%, #EFFFE0, #A6E22E 55%, #1E8F56); box-shadow: 3px 3px 0 #05070F; }
+  .stage[data-auth="out"] .sig, .stage[data-auth="out"] .avatar, .stage[data-auth="in"] .teleport { display: none; }
+  @media (prefers-reduced-motion: reduce) { .logo .ping, .logo .zapsvg, .logo .sig-badge, .logo > svg, .fall { animation: none !important; } }
 
   @media (max-width: 760px) {
     .navbar { gap: 10px; padding: 0 14px; height: 68px; }
@@ -175,7 +219,7 @@
 
 <template id="nav-tpl">
   <header class="navbar">
-    <a href="#" class="logo" aria-label="schleemit home">{{LOGO}}<span class="wordmark">schleem<span class="w2">it</span></span></a>
+    <div class="brand-wrap"><button class="logo" aria-label="Transmissions">{{LOGO}}<span class="ping"></span><span class="ping p2"></span><svg class="zapsvg" viewBox="0 0 60 22" aria-hidden="true"><path d="M12 18l-5-6M30 11V2M48 18l5-6" fill="none" stroke="#F5E663" stroke-width="3" stroke-linecap="round"/></svg><span class="sig-badge" aria-hidden="true"><b class="n"></b><i class="drip"></i></span></button><a href="#" class="home" aria-label="schleemit home"><span class="wordmark">schleem<span class="w2">it</span></span></a></div>
     <label class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <span style="position:absolute;left:-9999px">Search schleemit</span>
@@ -187,7 +231,8 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       </button>
       <button class="shift theme-toggle" role="switch" title="Shift dimension"><span class="knob"><span class="k-day"><svg width="32" height="32" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="#2A1650" stroke="#FFFFFF" stroke-width="1.5"></circle><path d="M12.5 0.0 L11.8 2.8 L10.4 5.3 L8.6 7.4 L6.4 8.8 L4.0 9.7 L1.6 10.0 L-0.8 9.7 L-2.9 8.9 L-4.7 7.6 L-6.1 6.1 L-7.0 4.3 L-7.4 2.4 L-7.4 0.6 L-6.9 -1.1 L-6.1 -2.5 L-5.0 -3.7 L-3.8 -4.4 L-2.5 -4.8 L-1.2 -4.9 L-0.0 -4.6 L1.0 -4.1 L1.8 -3.4 L2.2 -2.6 L2.5 -1.8 L2.5 -1.0 L2.3 -0.4 L1.9 0.1 L1.4 0.5" fill="none" stroke="#FF8AD8" stroke-width="2.4" stroke-linecap="round"></path><path d="M-6.2 10.8 L-8.3 8.8 L-9.8 6.4 L-10.7 3.8 L-10.9 1.1 L-10.4 -1.4 L-9.5 -3.6 L-8.0 -5.5 L-6.3 -7.0 L-4.3 -7.9 L-2.2 -8.3 L-0.2 -8.2 L1.6 -7.6 L3.2 -6.7 L4.4 -5.4 L5.2 -4.0 L5.7 -2.5 L5.7 -1.1 L5.4 0.3 L4.8 1.4 L4.0 2.3 L3.1 2.9 L2.1 3.2 L1.2 3.3 L0.3 3.1 L-0.3 2.7 L-0.8 2.1 L-1.1 1.6 L-1.1 1.0" fill="none" stroke="#7CF5FF" stroke-width="2.4" stroke-linecap="round"></path><path d="M-6.2 -10.8 L-3.4 -11.6 L-0.6 -11.7 L2.1 -11.1 L4.4 -10.0 L6.4 -8.4 L7.9 -6.4 L8.8 -4.2 L9.2 -1.9 L9.0 0.2 L8.3 2.2 L7.2 3.9 L5.8 5.2 L4.2 6.1 L2.5 6.5 L0.9 6.6 L-0.7 6.2 L-1.9 5.5 L-3.0 4.6 L-3.7 3.5 L-4.0 2.3 L-4.1 1.2 L-3.9 0.2 L-3.4 -0.6 L-2.8 -1.2 L-2.1 -1.6 L-1.4 -1.8 L-0.8 -1.7 L-0.3 -1.5" fill="none" stroke="#FFE27A" stroke-width="2.4" stroke-linecap="round"></path><circle r="2.6" fill="#FFF4D6"></circle></svg></span><span class="k-night"><svg width="32" height="32" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="#06402C" stroke="#05070F" stroke-width="2.5"></circle><path d="M12.5 0.0 L11.8 2.8 L10.4 5.3 L8.6 7.4 L6.4 8.8 L4.0 9.7 L1.6 10.0 L-0.8 9.7 L-2.9 8.9 L-4.7 7.6 L-6.1 6.1 L-7.0 4.3 L-7.4 2.4 L-7.4 0.6 L-6.9 -1.1 L-6.1 -2.5 L-5.0 -3.7 L-3.8 -4.4 L-2.5 -4.8 L-1.2 -4.9 L-0.0 -4.6 L1.0 -4.1 L1.8 -3.4 L2.2 -2.6 L2.5 -1.8 L2.5 -1.0 L2.3 -0.4 L1.9 0.1 L1.4 0.5" fill="none" stroke="#C6FF5E" stroke-width="2.4" stroke-linecap="round"></path><path d="M-6.2 10.8 L-8.3 8.8 L-9.8 6.4 L-10.7 3.8 L-10.9 1.1 L-10.4 -1.4 L-9.5 -3.6 L-8.0 -5.5 L-6.3 -7.0 L-4.3 -7.9 L-2.2 -8.3 L-0.2 -8.2 L1.6 -7.6 L3.2 -6.7 L4.4 -5.4 L5.2 -4.0 L5.7 -2.5 L5.7 -1.1 L5.4 0.3 L4.8 1.4 L4.0 2.3 L3.1 2.9 L2.1 3.2 L1.2 3.3 L0.3 3.1 L-0.3 2.7 L-0.8 2.1 L-1.1 1.6 L-1.1 1.0" fill="none" stroke="#3DDC84" stroke-width="2.4" stroke-linecap="round"></path><path d="M-6.2 -10.8 L-3.4 -11.6 L-0.6 -11.7 L2.1 -11.1 L4.4 -10.0 L6.4 -8.4 L7.9 -6.4 L8.8 -4.2 L9.2 -1.9 L9.0 0.2 L8.3 2.2 L7.2 3.9 L5.8 5.2 L4.2 6.1 L2.5 6.5 L0.9 6.6 L-0.7 6.2 L-1.9 5.5 L-3.0 4.6 L-3.7 3.5 L-4.0 2.3 L-4.1 1.2 L-3.9 0.2 L-3.4 -0.6 L-2.8 -1.2 L-2.1 -1.6 L-1.4 -1.8 L-0.8 -1.7 L-0.3 -1.5" fill="none" stroke="#7CF5FF" stroke-width="2.4" stroke-linecap="round"></path><circle r="2.6" fill="#F2FFE0"></circle></svg></span></span></button>
-      <button class="btn ghost">Teleport in</button>
+      <button class="avatar" aria-label="Your account. Click to teleport out"></button>
+      <button class="btn ghost teleport">Teleport in</button>
       <button class="btn cta">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="15" rx="9" ry="4"/><path d="M12 3v8M8.5 7.5 12 11l3.5-3.5"/></svg>
         <span>Open<span class="cta-long"> a portal</span></span>
@@ -351,7 +396,37 @@ function render(stage) {
     }, reduce ? 0 : 480);
   });
 }
+document.querySelectorAll('.stage').forEach(stage => { stage.dataset.auth = 'in'; stage.dataset.count = '3'; render(stage); });
+
+/* Transmissions: badge, read state, arrivals */
+function paintSig(stage) {
+  const sig = stage.querySelector('.logo'), n = +stage.dataset.count || 0;
+  sig.classList.toggle('unread', n > 0);
+  sig.querySelector('.n').textContent = n > 99 ? '99+' : n;
+  sig.setAttribute('aria-label', stage.dataset.auth === 'in' ? (n ? `Transmissions, ${n} new` : 'Transmissions, none new') : 'schleemit');
+  if (stage.dataset.auth !== 'in') sig.classList.remove('unread');
+}
+function arrive(stage) {
+  if (stage.dataset.auth !== 'in') return;
+  const sig = stage.querySelector('.logo'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  stage.dataset.count = (+stage.dataset.count || 0) + 1;
+  if (reduce) { paintSig(stage); return; }
+  sig.classList.remove('arrive'); void sig.offsetWidth; sig.classList.add('arrive');
+  const drop = document.createElement('span'); drop.className = 'fall'; sig.appendChild(drop);
+  setTimeout(() => paintSig(stage), 420);
+  setTimeout(() => { drop.remove(); sig.classList.remove('arrive'); }, 1100);
+}
+const _render = render;
+render = function (stage) {
+  _render(stage);
+  paintSig(stage);
+  stage.querySelector('.logo').addEventListener('click', () => { stage.dataset.count = '0'; paintSig(stage); });
+  stage.querySelector('.avatar').addEventListener('click', () => { stage.dataset.auth = 'out'; render(stage); stage.querySelector('.teleport').focus(); });
+  stage.querySelector('.teleport').addEventListener('click', () => { stage.dataset.auth = 'in'; render(stage); stage.querySelector('.logo').focus(); });
+};
 document.querySelectorAll('.stage').forEach(render);
+// demo: a new transmission lands every 6 seconds
+setInterval(() => document.querySelectorAll('.stage').forEach(arrive), 6000);
 </script>
 </body>
 </html>

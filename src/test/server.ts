@@ -8,6 +8,8 @@ import { http, HttpResponse } from 'msw'
 export const server = setupServer(
   // Nearly every screen asks "who am I?": by default, nobody is logged in
   http.get('/api/auth/me', () => HttpResponse.json({ user: null })),
+  // Logged-in screens show the bell, which asks how many notifications are unread
+  http.get('/api/notifications/unread-count', () => HttpResponse.json({ count: 0 })),
 )
 
 export { http, HttpResponse }

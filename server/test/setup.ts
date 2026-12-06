@@ -13,7 +13,7 @@ if (!dbName.endsWith('_test')) {
 beforeEach(async () => {
   resetRateLimits() // every test starts with fresh counters too
   await prisma.$executeRawUnsafe(
-    'TRUNCATE users, communities, posts, post_votes, comments, comment_votes, community_members, sessions CASCADE',
+    'TRUNCATE users, communities, posts, post_votes, comments, comment_votes, community_members, sessions, notifications CASCADE',
   )
 })
 

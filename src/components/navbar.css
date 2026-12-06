@@ -90,7 +90,10 @@
   border-radius: 14px;
   cursor: pointer;
 }
-.navbar .logo svg { width: 60px; height: 60px; overflow: visible; }
+.navbar .logo svg:not(.zapsvg) { width: 60px; height: 60px; overflow: visible; }
+.navbar .logo { position: relative; }
+.navbar .brand-wrap { display: flex; align-items: center; gap: 8px; flex: none; }
+.navbar .home { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; }
 .navbar .wordmark {
   font-family: "Bowlby One", "Arial Black", sans-serif;
   font-size: 25px;
@@ -222,7 +225,7 @@ html.morphing .morph-stage { opacity: 0; pointer-events: none; }
   .navbar .search { display: none; }
   .navbar .search-mini { display: grid; }
   .navbar .ghost, .navbar .profile-link { display: none; }
-  .navbar .logo svg { width: 50px; height: 50px; }
+  .navbar .logo svg:not(.zapsvg) { width: 50px; height: 50px; }
   .navbar .wordmark { font-size: 21px; }
   .navbar .btn { padding: 0 16px; font-size: 14px; }
   .navbar .shift { width: 64px; height: 36px; }
@@ -236,13 +239,17 @@ html.morphing .morph-stage { opacity: 0; pointer-events: none; }
 @media (max-width: 480px) {
   .navbar { gap: 6px; padding: 0 10px; }
   .navbar .logo { gap: 4px; }
-  .navbar .logo svg { width: 42px; height: 42px; }
+  .navbar .logo svg:not(.zapsvg) { width: 42px; height: 42px; }
   .navbar .wordmark { font-size: 17px; }
   .navbar .icon-btn { width: 40px; height: 40px; }
-  .navbar .btn { height: 40px; padding: 0 12px; }
+  .navbar .btn { height: 40px; padding: 0 10px; }
+  .navbar .brand-wrap { gap: 2px; }
   .navbar .actions { gap: 6px; }
   .navbar .cta-long { display: none; }
   .navbar .calm-btn { display: none; } /* no room on a phone: calm turns on by itself if needed */
+  /* The panel spans the screen instead of hanging off the bell, which sits mid-bar */
+  .navbar .brand-wrap .bell { position: static; }
+  .navbar .brand-wrap .bell-panel { left: 10px; right: 10px; width: auto; top: calc(100% + 8px); }
 }
 
 /* ---------- Logo animation ---------- */
@@ -357,3 +364,74 @@ html.morphing .morph-stage { opacity: 0; pointer-events: none; }
   .navbar .knob, .navbar .shift::before,
   .theme-transition .navbar .knob, .theme-transition .navbar .shift::before { transition: none !important; }
 }
+
+/* ---------- Notification bell ---------- */
+.navbar .bell { position: relative; }
+.navbar .bell-panel {
+  position: absolute; top: calc(100% + 10px); left: 0; z-index: 30;
+  width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
+  background: #fff; color: #2a1650; border: 1px solid var(--bar-border); border-radius: 16px;
+  box-shadow: 0 18px 40px -14px rgba(60, 20, 120, .45); text-align: left;
+}
+.dark .navbar .bell-panel { background: #f2f7e9; color: #05070f; border: 2.5px solid #05070f; box-shadow: 4px 4px 0 #05070f; }
+.navbar .bell-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid rgba(0, 0, 0, .1); }
+.navbar .bell-head h2 { margin: 0; font-size: 15px; }
+.navbar .bell-link { background: none; border: 0; cursor: pointer; font: inherit; font-size: 13px; color: #7a1a99; text-decoration: underline; }
+.navbar .bell-link:disabled { color: #5c5c5c; text-decoration: none; cursor: default; }
+.navbar .bell-panel ul { list-style: none; margin: 0; padding: 0; }
+.navbar .bell-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; color: inherit; text-decoration: none; border-bottom: 1px solid rgba(0, 0, 0, .06); }
+.navbar .bell-item:hover { background: #f6ecff; }
+.dark .navbar .bell-item:hover { background: #dfe9cc; }
+.navbar .bell-item.unread { background: #fdf0ff; border-left: 4px solid #9a22bd; }
+.dark .navbar .bell-item.unread { background: #e6f3c8; border-left-color: #05070f; }
+.navbar .bell-what { font-size: 14px; font-weight: 600; }
+.navbar .bell-post { font-size: 13px; color: #4a3b78; }
+.dark .navbar .bell-post { color: #1c2447; }
+.navbar .bell-snippet { font-size: 13px; color: #3d3d3d; overflow-wrap: anywhere; }
+.navbar .bell-empty { margin: 0; padding: 18px 14px; font-size: 14px; color: #3d3d3d; }
+
+/* ---------- Notifications, carried by the logo creature ----------
+   From the design file schleemit-creature-notification. */
+/* unread: the creature keeps signalling (antenna tips glow by day, spots blink at night) */
+.logo .antenna circle, .logo .glimmer > circle { transform-box: fill-box; transform-origin: center; }
+.navbar .logo.unread .antenna circle { animation: tipglow 2.4s ease-in-out infinite; }
+.dark .navbar .logo.unread .antenna circle { animation: none; }
+.dark .navbar .logo.unread .glimmer > circle { animation: spotblink 1.2s steps(1) infinite; }
+.dark .navbar .logo.unread .glimmer > circle:nth-of-type(even) { animation-delay: -.6s; }
+@keyframes tipglow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+@keyframes spotblink { 0%, 100% { fill: #67ffb5; } 50% { fill: #f5e663; } }
+
+/* the slime-drop badge */
+.sig-badge {
+  position: absolute; top: -3px; right: -6px; z-index: 2; min-width: 21px; height: 21px; padding: 0 5px;
+  box-sizing: border-box; border-radius: 999px; display: none; align-items: center; justify-content: center;
+  font: 700 11.5px/1 "Space Grotesk", system-ui, sans-serif; line-height: 1;
+  /* a little darker than the design's pink, so the white number stays above 4.5:1 */
+  color: #fff; background: linear-gradient(160deg, #d41f9f, #b0128a 55%, #8f0f6b); border: 2px solid #fff;
+  box-shadow: 0 4px 12px -3px rgba(255, 79, 216, .8);
+}
+.logo.unread .sig-badge { display: flex; }
+.sig-badge b { font-weight: 700; }
+.sig-badge .drip { position: absolute; left: 4px; bottom: -6px; width: 7px; height: 9px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; background: inherit; }
+.dark .sig-badge { color: #05070f; background: #a6e22e; border: 2px solid #05070f; box-shadow: 2px 2px 0 #05070f; }
+.dark .sig-badge .drip { border: 2px solid #05070f; border-top: 0; left: 3px; }
+
+/* a new one arrives: the creature hops, tips ripple (day) or zap (night), a drop falls and splats */
+.ping, .zapsvg { position: absolute; pointer-events: none; opacity: 0; }
+.ping { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+.navbar .ping { left: 33.8%; top: 16.2%; border: 2px solid #ff8ad8; }
+.navbar .ping.p2 { left: 67.7%; top: 17.7%; }
+.dark .navbar .ping { left: 50%; top: 27%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2.5px solid #f5e663; }
+.zapsvg { left: 0; top: -14px; width: 100%; height: auto; }
+.logo.arrive > svg:first-child { animation: hop .55s cubic-bezier(.3, 1.5, .5, 1) 1; }
+.logo.arrive .ping { animation: ripple .8s ease-out 1; }
+.logo.arrive .ping.p2 { animation-delay: .08s; }
+.dark .logo.arrive .ping.p2 { animation-delay: .18s; }
+.dark .logo.arrive .zapsvg { animation: zap .6s steps(3) 1; }
+@keyframes hop { 0%, 100% { transform: none; } 35% { transform: translateY(-6px) scale(.96, 1.06); } 70% { transform: translateY(1px) scale(1.04, .96); } }
+@keyframes ripple { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3); } }
+@keyframes zap { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+.fall { position: absolute; top: -5px; right: 0; width: 10px; height: 13px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; pointer-events: none; animation: fall .5s cubic-bezier(.55, 0, .9, .5) 1 forwards; background: #ff4fd8; box-shadow: 0 0 10px rgba(255, 79, 216, .9); }
+.dark .fall { background: #a6e22e; border: 2px solid #05070f; box-shadow: none; }
+@keyframes fall { 0% { opacity: 0; transform: translateY(-36px) scale(.7, 1.3); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(0) scale(.8, 1.3); } 100% { opacity: 0; transform: translateY(4px) scale(1.6, .4); } }
+@media (prefers-reduced-motion: reduce) { .logo .ping, .logo .zapsvg, .logo .sig-badge, .logo > svg, .fall { animation: none !important; } .logo.unread .antenna circle, .logo.unread .glimmer > circle { animation: none !important; } }

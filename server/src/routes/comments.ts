@@ -84,11 +84,17 @@ commentsRouter.post<{ id: string }>('/posts/:id/comments', requireAuth, async (r
   const postId = req.params.id
   const userId = req.user!.id
 
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } })
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true, authorId: true },
+  })
   if (!post) {
     res.status(404).json({ error: 'Post not found' })
     return
   }
+  // Who should hear about this: the author of the comment being replied to, or, for a
+  // top-level comment, the author of the post. Never yourself.
+  let notifyUserId = post.authorId
   if (parentId) {
     // The parent must exist AND be on this same post, or a reply could be
     // smuggled into a thread on a different post.
@@ -97,6 +103,7 @@ commentsRouter.post<{ id: string }>('/posts/:id/comments', requireAuth, async (r
       res.status(404).json({ error: 'The comment you are replying to does not exist' })
       return
     }
+    notifyUserId = parent.authorId
   }
 
   const comment = await prisma.comment.create({
@@ -106,6 +113,19 @@ commentsRouter.post<{ id: string }>('/posts/:id/comments', requireAuth, async (r
       author: { connect: { id: userId } }, // from the session, never from the request
       ...(parentId ? { parent: { connect: { id: parentId } } } : {}),
       votes: { create: { value: 1, user: { connect: { id: userId } } } },
+      // Written in the same database call as the comment, so one can't exist without the other
+      ...(notifyUserId !== userId
+        ? {
+            notifications: {
+              create: {
+                type: parentId ? 'reply' : 'new_comment',
+                user: { connect: { id: notifyUserId } },
+                actor: { connect: { id: userId } },
+                post: { connect: { id: postId } },
+              },
+            },
+          }
+        : {}),
     },
     include: { author: { select: { username: true } } },
   })

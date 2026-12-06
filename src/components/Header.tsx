@@ -4,6 +4,7 @@ import { useAuth } from '../auth/auth-context.ts'
 import { useDimension } from '../dimension/dimension-context.ts'
 import { DimensionSwitch } from './DimensionSwitch.tsx'
 import { Logo } from './Logo.tsx'
+import { NotificationBell } from './NotificationBell.tsx'
 import './navbar.css'
 
 interface HeaderProps {
@@ -18,6 +19,12 @@ const SearchIcon = ({ size = 18 }: { size?: number }) => (
     <circle cx="11" cy="11" r="7" />
     <path d="M20 20l-3.5-3.5" />
   </svg>
+)
+
+const Wordmark = () => (
+  <span className="wordmark">
+    schleem<span className="it">it</span>
+  </span>
 )
 
 export function Header({ searchQuery, onSearchChange, onCreateClick, onLogoClick }: HeaderProps) {
@@ -45,12 +52,21 @@ export function Header({ searchQuery, onSearchChange, onCreateClick, onLogoClick
 
   return (
     <header className={`navbar${searchOpen ? ' search-open' : ''}`}>
-      <button type="button" className="logo" onClick={onLogoClick} aria-label="schleemit home">
-        <Logo dimension={dimension} />
-        <span className="wordmark">
-          schleem<span className="it">it</span>
-        </span>
-      </button>
+      {/* Logged in, the creature is the notification button and the wordmark takes over as
+          the way home (design: schleemit-creature-notification). Logged out, it is one home button. */}
+      {user ? (
+        <div className="brand-wrap">
+          <NotificationBell />
+          <button type="button" className="home" onClick={onLogoClick} aria-label="schleemit home">
+            <Wordmark />
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="logo" onClick={onLogoClick} aria-label="schleemit home">
+          <Logo dimension={dimension} />
+          <Wordmark />
+        </button>
+      )}
 
       <label className="search">
         <SearchIcon />

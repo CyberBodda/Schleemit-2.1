@@ -166,6 +166,21 @@ postsRouter.post('/', requireAuth, async (req, res) => {
       },
     })
     await recalculatePostScore(tx, created.id)
+    // Tell everyone who joined this community (except the author) about the new post
+    const members = await tx.communityMember.findMany({
+      where: { communityId: community.id, userId: { not: req.user!.id } },
+      select: { userId: true },
+    })
+    if (members.length > 0) {
+      await tx.notification.createMany({
+        data: members.map((m) => ({
+          type: 'new_post' as const,
+          userId: m.userId,
+          actorId: req.user!.id,
+          postId: created.id,
+        })),
+      })
+    }
     // Read it back so the response carries the freshly stored score
     return tx.post.findUniqueOrThrow({ where: { id: created.id }, include: withNames })
   })

@@ -6,6 +6,7 @@ import { errorHandler, rejectNulBytes, securityHeaders } from './security.ts'
 import { authRouter } from './routes/auth.ts'
 import { communitiesRouter } from './routes/communities.ts'
 import { commentsRouter } from './routes/comments.ts'
+import { notificationsRouter } from './routes/notifications.ts'
 import { usersRouter } from './routes/users.ts'
 import { postsRouter } from './routes/posts.ts'
 
@@ -38,6 +39,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/posts', postsRouter)
 app.use('/api/communities', communitiesRouter)
 app.use('/api/users', usersRouter)
+app.use('/api/notifications', notificationsRouter)
 app.use('/api', commentsRouter)
 
 // Must come last: it catches whatever the routes above throw

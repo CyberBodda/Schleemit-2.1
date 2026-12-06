@@ -29,6 +29,10 @@ model User {
   memberships        CommunityMember[]
   createdCommunities Community[]
 
+  // Notifications this user received, and ones their actions caused for others
+  notifications Notification[] @relation("Received")
+  caused        Notification[] @relation("Caused")
+
   @@map("users")
 }
 
@@ -68,8 +72,9 @@ model Post {
   score Int   @default(0)
   hot   Float @default(0)
 
-  votes    PostVote[]
-  comments Comment[]
+  votes         PostVote[]
+  comments      Comment[]
+  notifications Notification[]
 
   // Indexes: each one matches the ORDER BY of a query we run, so Postgres can read
   // the first 10 rows straight off the index instead of sorting every post.
@@ -138,7 +143,8 @@ model Comment {
   parent   Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies  Comment[] @relation("Replies")
 
-  votes CommentVote[]
+  votes         CommentVote[]
+  notifications Notification[]
 
   @@index([postId])
   @@index([parentId])
@@ -173,4 +179,40 @@ model CommunityMember {
   @@id([userId, communityId])
   @@index([communityId])
   @@map("community_members")
+}
+
+// What a notification is about
+enum NotificationType {
+  new_comment // someone commented on your post
+  reply // someone replied to your comment
+  new_post // someone posted in a community you joined
+}
+
+// One row per (recipient, event). It is written in the SAME database call as the event
+// itself (the comment or post), so a notification never exists without its cause.
+// readAt null = unread. Deleting the post or comment deletes its notifications too.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  createdAt DateTime         @default(now()) @map("created_at")
+  readAt    DateTime?        @map("read_at")
+
+  // Who is told
+  userId String @map("user_id")
+  user   User   @relation("Received", fields: [userId], references: [id], onDelete: Cascade)
+
+  // Who did it
+  actorId String @map("actor_id")
+  actor   User   @relation("Caused", fields: [actorId], references: [id], onDelete: Cascade)
+
+  postId String @map("post_id")
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // null for new_post
+  commentId String?  @map("comment_id")
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)]) // the list: newest first
+  @@index([userId, readAt]) // the unread count
+  @@map("notifications")
 }
