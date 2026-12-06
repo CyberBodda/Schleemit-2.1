@@ -3,6 +3,8 @@
 A Reddit-style community site, built from scratch as a full-stack learning project: communities
 ("worlds"), posts, threaded comments, voting, search, user profiles and accounts.
 
+**Live demo:** https://schleemit-2-1.vercel.app/
+
 It has two looks, called **dimensions**, switchable from the navbar:
 
 - **Day**: soft glowing pastels and frosted glass, with a "Drift" front page to browse.
