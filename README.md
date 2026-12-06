@@ -113,5 +113,5 @@ A few decisions worth knowing about:
 
 ## Putting it online
 
-[DEPLOY.md](DEPLOY.md) walks through a free setup: frontend on Vercel, API on Render,
-database on Neon.
+[DEPLOY.md](DEPLOY.md) walks through a free setup with no credit card: the frontend and the
+API together on Vercel, the database on Neon.
