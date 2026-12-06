@@ -86,3 +86,13 @@ describe('limits on the real API', () => {
     expect((await bob.browser.delete('/api/posts/nope')).status).toBe(404)
   })
 })
+
+describe('GET /api/health', () => {
+  it('answers 200 and is never rate limited, so a host can poll it', async () => {
+    for (let i = 0; i < 305; i++) {
+      expect((await anonymous().get('/api/health')).status).toBe(200)
+    }
+    // ...and it did not use up the allowance for real requests
+    expect((await anonymous().get('/api/posts')).status).toBe(200)
+  })
+})
