@@ -1,75 +1,117 @@
-# React + TypeScript + Vite
+# schleemit
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A Reddit-style community site, built from scratch as a full-stack learning project: communities
+("worlds"), posts, threaded comments, voting, search, user profiles and accounts.
 
-Currently, two official plugins are available:
+It has two looks, called **dimensions**, switchable from the navbar:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Day**: soft glowing pastels and frosted glass, with a "Drift" front page to browse.
+- **Night**: flat colour and thick outlines, with a three-column "Portal Reader" on wide screens.
 
-## React Compiler
+Both sit on an animated sky drawn on a canvas. If it makes your machine hot, the navbar has a
+**Calm sky** switch that draws a single still frame.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## What it does
 
-## Expanding the ESLint configuration
+- Sign up, log in and log out (passwords are hashed with Argon2, sessions are cookie-based)
+- Create communities, join them, browse each one
+- Post, edit and delete your own posts
+- Threaded comments with unlimited nesting, collapse, edit and delete
+- Up and down votes on posts and comments, with the score kept correct under simultaneous voting
+- Feed sorted by hot, new or top, with cursor pagination and infinite scroll
+- Search inside titles, and user profile pages
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Tech
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+| Part | What |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, TanStack Query |
+| API | Node 22+, Express 5, Zod for validation |
+| Database | PostgreSQL through Prisma 7 (the `pg_trgm` extension powers title search) |
+| Tests | Vitest, Testing Library, MSW (frontend), Supertest (API), axe-core (accessibility) |
+| CI | GitHub Actions: types, lint, tests and a build on every push |
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Run it on your machine
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+You need **Node 22 or newer** and a running **PostgreSQL**.
 
+```bash
+# 1. Install both halves
+npm install
+npm install --prefix server
+
+# 2. Create an empty database
+createdb schleemit
+
+# 3. Tell the API where it is
+cp server/.env.example server/.env
+#    then edit server/.env: put your own username in DATABASE_URL
+
+# 4. Create the tables and the typed database client
+cd server
+npx prisma migrate deploy
+npx prisma generate
+
+# 5. (Optional) fill it with demo communities and posts
+npx prisma db seed
+cd ..
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Then start the two servers, each in its own terminal:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+npm run dev                    # frontend, http://localhost:5173
+npm run dev --prefix server    # API, http://localhost:3000
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The frontend forwards every `/api/...` request to the API (see `vite.config.ts`), so the
+browser only ever talks to one address.
+
+## Tests and checks
+
+```bash
+npm test                       # frontend: components, pages, accessibility
+npm test --prefix server       # API: every endpoint, against a real Postgres
+npx tsc -b && npx eslint .     # types and lint
+```
+
+The API tests create and wipe a separate database named after yours with `_test` on the end
+(`schleemit` becomes `schleemit_test`). They refuse to run against any database whose name
+doesn't end in `_test`, so your real data is never touched.
+
+## How it is organised
 
 ```
+src/                 the React app
+  components/          pages and pieces of UI
+  api/                 one small file per kind of request to the API
+  hooks/               data loading and voting, built on TanStack Query
+  dimension/           the day/night state and the transition between them
+  sky/                 the two canvas skies
+server/
+  src/routes/          the endpoints: auth, posts, comments, communities, users
+  src/feed.ts          the feed query: sorting, search and cursors
+  src/rateLimit.ts     request limits (login, signup, writes, everything)
+  src/sanitize.ts      cleaning of text before it is stored
+  prisma/              the schema and the migrations
+  test/                API tests
+.github/workflows/   CI
+DEPLOY.md            putting it online for free
+```
+
+A few decisions worth knowing about:
+
+- **Scores are stored, not counted.** Each post keeps its score and "hot" rank in columns,
+  recomputed from the votes inside the same transaction as every vote, so the feed can sort
+  by index instead of adding up votes on each request.
+- **Pagination uses cursors, not page numbers.** "Start after this post" stays correct when
+  new posts arrive between requests, where "skip 20" would show repeats or gaps.
+- **Input is cleaned on the server.** Control characters, invisible text tricks and odd Unicode
+  forms are removed before storing. HTML is kept as plain text and never rendered as HTML.
+- **The API limits itself.** Requests per minute, login attempts and signups are all capped.
+  The counters live in memory, which is right for one server.
+
+## Putting it online
+
+[DEPLOY.md](DEPLOY.md) walks through a free setup: frontend on Vercel, API on Render,
+database on Neon.
